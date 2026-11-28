@@ -4,7 +4,7 @@
     "version": "0.0.0",
     "type": "module",
     "scripts": {
-        "dev-init": "yarn --dev install && yarn install && yarn upgrade --pattern \"granite\"",
+        "dev-init": "yarn install && yarn up -R \"granite.*\" \"strata.*\"",
         "dev": "vite",
         "build": "yarn run dev-init && tsc && vite build",
         "preview": "vite preview"

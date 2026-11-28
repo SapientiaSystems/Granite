@@ -5,7 +5,7 @@
     "description": "",
     "scripts": {
         "clean": "del-cli -f .build",
-        "build-init": "yarn install && yarn upgrade --pattern \"granite|strata\"",
+        "build-init": "yarn install && yarn up -R \"granite.*\" \"strata.*\"",
         "test": "yarn run build-init && vitest run"
     },
     "keywords": [],
@@ -13,6 +13,7 @@
     "license": "ISC",
     "dependencies": {
         "@mantine/core": "^7.17.0",
+        "@mantine/hooks": "^7.17.0",
         "@testing-library/dom": "^10.4.0",
         "@testing-library/react": "^16.1.0",
         "@testing-library/user-event": "^14.5.2",

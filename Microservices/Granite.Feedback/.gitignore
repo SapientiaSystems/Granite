@@ -85,3 +85,5 @@ APP_LOG_DIR_IS_UNDEFINED/
 yarn.lock
 /node_modules/**
 **/node_modules/**
+.pnp.*
+**/.yarn/*

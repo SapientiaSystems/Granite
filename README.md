@@ -498,7 +498,7 @@ Client tokens are refused on Granite's own service paths; Granite ships no Clien
 ### Prerequisites
 
 - Java 23 (Amazon Corretto)
-- Node.js 24 and Yarn 1
+- Node.js 24; Yarn 4.19.0 comes with the repository (`.yarn/releases`, selected by `yarnPath`), so a global Yarn 1 or Corepack is enough. Set the registry once with `yarn config set -H npmRegistryServer https://registry.npmjs.org/` (`yarn run remote-registry-config`)
 - Docker (images) and kubectl (deployment)
 - Gradle (via the included wrapper)
 
@@ -508,7 +508,7 @@ Client tokens are refused on Granite's own service paths; Granite ships no Clien
 # Build and test all Java components (images are built only when BUILD_IMAGE_TAG is set)
 ./gradlew build
 
-# Build, publish (snapshot, to yarn's registry) and test every TypeScript component
+# Build, publish (snapshot, to Yarn's npmRegistryServer) and test every TypeScript component (Yarn 4, Plug'n'Play)
 yarn run test
 
 # Show which built tarballs would be published to npmjs
