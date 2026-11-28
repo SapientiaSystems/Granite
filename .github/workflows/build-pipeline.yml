@@ -122,7 +122,7 @@ jobs:
           [ -n "$TOKEN" ] || { echo "ERROR: cannot register the Verdaccio CI user"; docker logs verdaccio; exit 1; }
           echo "::add-mask::$TOKEN"
           npm config set //localhost:4873/:_authToken "$TOKEN"
-          yarn config set registry http://localhost:4873/
+          yarn config set -H npmRegistryServer http://localhost:4873/
 
       - name: Install dependencies with Yarn
         run: |

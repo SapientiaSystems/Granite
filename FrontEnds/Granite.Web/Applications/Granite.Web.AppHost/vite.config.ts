@@ -3,6 +3,7 @@ import react from "@vitejs/plugin-react-oxc";
 
 export default defineConfig({
     plugins: [react()],
+    cacheDir: ".yarn/vite",
     resolve: {
         dedupe: [
             "@mantine/core",

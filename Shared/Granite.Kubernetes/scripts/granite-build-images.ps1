@@ -84,7 +84,7 @@ try {
     }
 
     $javaCommand = "Set-Location '$RepoDir'; .\gradlew.bat build jib"
-    $webCommand  = "Set-Location '$WebDir'; yarn run build-applications; if (`$LASTEXITCODE) { exit 1 }; " +
+    $webCommand  = "Set-Location '$WebDir'; if (-not (Test-Path yarn.lock)) { New-Item -ItemType File yarn.lock | Out-Null }; yarn install; if (`$LASTEXITCODE) { exit 1 }; yarn run build-applications; if (`$LASTEXITCODE) { exit 1 }; " +
                    "foreach (`$s in 'containerize-granite-web-apphost','containerize-granite-web-clienthost','push-granite-web-apphost','push-granite-web-clienthost') { yarn run `$s; if (`$LASTEXITCODE) { exit 1 } }"
 
     if ($DryRun) {

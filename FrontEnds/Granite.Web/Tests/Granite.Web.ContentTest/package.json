@@ -5,7 +5,7 @@
     "description": "",
     "scripts": {
         "clean": "del-cli -f .build",
-        "build-init": "yarn install && yarn upgrade --pattern \"granite|strata\"",
+        "build-init": "yarn install && yarn up -R \"granite.*\" \"strata.*\"",
         "test": "yarn run build-init && vitest run"
     },
     "keywords": [],

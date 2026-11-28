@@ -77,7 +77,7 @@ granite-build-images.sh  [--environment local|development] [--tag <tag>] [--java
 1. **Tag**: `-Tag`, else `BUILD_IMAGE_TAG`, else `<version>-<UTC now>-<suffix>`. Suffix: `development` gives `dev`, `local`
    gives `local`; without it, from the given tag, else `dev` when `CI=true`, otherwise `local`.
 2. **Metadata**: fills `BUILD_GIT_SHA`, `BUILD_CREATED`, `BUILD_USER` if unset (the PowerShell script restores them on exit).
-3. **Prerequisites**: `docker`, `git` (+ `node`, `yarn` for web); `REPOSITORY_USER`, `REPOSITORY_PASSWORD`,
+3. **Prerequisites**: `docker`, `git` (+ `node` and a global `yarn` (Yarn 1 or Corepack; the repository's Yarn 4 takes over) for web); `REPOSITORY_USER`, `REPOSITORY_PASSWORD`,
    `PROPERTIES_ENCRYPTION_KEY`, `DOCKER_USER`, `DOCKER_PASSWORD`.
 4. **Uniqueness**: `docker manifest inspect granite-gateway-servicehost:<tag>`; aborts if the tag already exists.
 5. **Lanes**, in parallel, logging to `.build/image-build/<tag>-{java,web}.log`:

@@ -103,7 +103,7 @@ else
 fi
 
 JAVA_COMMAND="cd \"$REPO_DIR\" && ./gradlew build jib"
-WEB_COMMAND="cd \"$WEB_DIR\" && yarn run build-applications && yarn run containerize-granite-web-apphost && yarn run containerize-granite-web-clienthost && yarn run push-granite-web-apphost && yarn run push-granite-web-clienthost"
+WEB_COMMAND="cd \"$WEB_DIR\" && touch yarn.lock && yarn install && yarn run build-applications && yarn run containerize-granite-web-apphost && yarn run containerize-granite-web-clienthost && yarn run push-granite-web-apphost && yarn run push-granite-web-clienthost"
 
 if $DRY_RUN; then
     say "[dry-run] docker manifest inspect $REGISTRY_IMAGE:$TAG (must not exist)" "$YELLOW"

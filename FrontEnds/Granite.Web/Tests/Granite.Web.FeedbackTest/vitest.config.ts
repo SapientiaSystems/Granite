@@ -5,6 +5,7 @@
 import { defineConfig } from "vitest/config";
 
 export default defineConfig({
+    cacheDir: ".yarn/vite",
     test: {
         environment: "jsdom",
         include:     ["src/test/typescript/**/*Test.{ts,tsx}"],
