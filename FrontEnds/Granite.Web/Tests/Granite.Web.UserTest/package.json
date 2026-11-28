@@ -18,7 +18,10 @@
         "react": "^19.0.0",
         "react-dom": "^19.0.0",
         "typescript": "~6.0.2",
-        "vitest": "^3.2.4"
+        "vitest": "^3.2.4",
+        "@mantine/core": "^7.17.0",
+        "@mantine/hooks": "^7.17.0",
+        "react-router-dom": "^7.0.0"
     },
     "devDependencies": {
         "del-cli": "^5.1.0"

@@ -35,7 +35,7 @@ An application (for example Poplar) reuses Granite by extending the entry config
 
 ### UI building blocks
 
-Import from the published subpaths:
+Import from the published subpaths. The web components take `@mantine/core`, `@mantine/hooks`, `react`, `react-dom` and `react-router-dom` as peer dependencies, so the application declares them itself and provides the single copy every component shares (one `MantineProvider` and router context):
 
 - `granite.web.authentication/Authentication`: `AuthenticationProvider`, `RequireAuthentication`, `useAuthentication` (including `createFrontEndClient`), `AuthenticationContext`, `hasAuthority`, `canEdit`
 - `granite.web.authentication/Login`: `LoginView`, `LoginCallbackView`, `LoginForm`, `ReauthenticationDialog` (rendered by `AuthenticationProvider`), `ChangePasswordDialog({ opened, onClose })` (current and new password; `useAuthentication().changePassword`), `UserMenu({ preferencesPath?, loginPath = "/login", items?, className?, style? })` (adds Change Password after Login/Logout and before Preferences when password login is enabled and the user has a password)

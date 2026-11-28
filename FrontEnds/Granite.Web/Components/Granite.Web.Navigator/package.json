@@ -16,8 +16,6 @@
     "author": "",
     "license": "ISC",
     "dependencies": {
-        "@mantine/core": "^7.17.0",
-        "@mantine/hooks": "^7.17.0",
         "ag-grid-community": "^33.0.0",
         "ag-grid-react": "^33.0.0",
         "granite.frontendcontroller.client": "snapshot-1.0.0",
@@ -28,8 +26,6 @@
         "granite.web.content": "snapshot-1.0.0",
         "granite.web.feedback": "snapshot-1.0.0",
         "granite.web.survey": "snapshot-1.0.0",
-        "react": "^19.0.0",
-        "react-router-dom": "^7.0.0",
         "strata.client.core": "release-1.0.0",
         "strata.foundation.core": "release-1.0.0",
         "strata.frontendcontroller.client": "release-1.0.0",
@@ -40,6 +36,12 @@
         "del-cli": "^5.1.0",
         "npm-prerelease-timestamp": "^1.0.1",
         "shx": "^0.3.4",
-        "typescript": "~6.0.2"
+        "typescript": "~6.0.2",
+        "@mantine/core": "^7.17.0",
+        "@mantine/hooks": "^7.17.0",
+        "react": "^19.0.0",
+        "react-dom": "^19.0.0",
+        "react-router-dom": "^7.0.0",
+        "@types/react-dom": "^19.0.0"
     }
 }

@@ -16,14 +16,10 @@
     "author": "",
     "license": "ISC",
     "dependencies": {
-        "@mantine/core": "^7.17.0",
-        "@mantine/hooks": "^7.17.0",
         "granite.content.service": "snapshot-1.0.0",
         "granite.frontendcontroller.client": "snapshot-1.0.0",
         "granite.frontendcontroller.service": "snapshot-1.0.0",
         "granite.web.authentication": "snapshot-1.0.0",
-        "react": "^19.0.0",
-        "react-router-dom": "^7.0.0",
         "strata.client.core": "release-1.0.0",
         "strata.foundation.core": "release-1.0.0",
         "strata.frontendcontroller.client": "release-1.0.0",
@@ -34,6 +30,12 @@
         "del-cli": "^5.1.0",
         "npm-prerelease-timestamp": "^1.0.1",
         "shx": "^0.3.4",
-        "typescript": "~6.0.2"
+        "typescript": "~6.0.2",
+        "@mantine/core": "^7.17.0",
+        "@mantine/hooks": "^7.17.0",
+        "react": "^19.0.0",
+        "react-dom": "^19.0.0",
+        "react-router-dom": "^7.0.0",
+        "@types/react-dom": "^19.0.0"
     }
 }
