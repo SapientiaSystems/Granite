@@ -4,6 +4,8 @@
 
 React 19 and TypeScript single-page app, built as Yarn 4 (Plug'n'Play) components published with `npm publish` to Yarn's registry (`npmRegistryServer`) (Verdaccio in CI, then npmjs by `publish-npm.js`) (`Components/*`, dist-tag `snapshot-1.1.0`) and assembled by the Vite `Applications/Granite.Web.AppHost`. Tests are Vitest with jsdom and Testing Library.
 
+- Components declare `@mantine/core`, `@mantine/hooks`, `react`, `react-dom` and `react-router-dom` as `peerDependencies` in `src/main/typescript/package.json` (and as `devDependencies` in their own `package.json` to compile); hosts and test projects declare all five as dependencies.
+
 ## Commands (from `FrontEnds/Granite.Web`, or the root `build-granite-web`)
 
 - `yarn run test-granite-web`: all test projects; `test-granite-web-authentication`, `test-granite-web-user`, `test-granite-web-client`, `test-granite-web-session`, `test-granite-web-feedback`, `test-granite-web-survey`, `test-granite-web-content`, `test-granite-web-agent`, `test-granite-web-account` and `test-granite-web-navigator` run one. Each publishes its component to yarn's registry, then runs Vitest in `Tests/Granite.Web.<Component>Test`.

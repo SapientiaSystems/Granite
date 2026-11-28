@@ -24,7 +24,7 @@
     "devDependencies": {
         "@types/react": "^19.0.0",
         "@types/react-dom": "^19.0.0",
-        "@vitejs/plugin-react-oxc": "^0.4.3",
+        "@vitejs/plugin-react": "^6.3.0",
         "postcss": "^8.4.0",
         "postcss-preset-mantine": "^1.17.0",
         "postcss-simple-vars": "^7.0.0",
