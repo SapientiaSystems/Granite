@@ -515,6 +515,37 @@ if [[ "$DEPLOY_ENV" == "local" ]]; then
 fi
 
 # =============================================================================
+# Deploy the PgBouncer connection pool (database credentials never logged)
+# =============================================================================
+say "Deploying granite-pgbouncer..." "$CYAN"
+pgbouncer_user="${DB_USERNAME:-}"
+pgbouncer_password="${DB_PASSWORD:-}"
+if [[ -z "$pgbouncer_user" || -z "$pgbouncer_password" ]]; then
+    if [[ "$DEPLOY_ENV" == "local" ]]; then
+        pgbouncer_user="test-user"
+        pgbouncer_password="test-password"
+    else
+        say "  DB_USERNAME and DB_PASSWORD are required for granite-pgbouncer in $DEPLOY_ENV." "$RED"
+        exit 1
+    fi
+fi
+pgbouncer_tmp_dir="$(umask 077 && mktemp -d)"
+printf '%s' "$pgbouncer_user" > "$pgbouncer_tmp_dir/DB_USER"
+printf '%s' "$pgbouncer_password" > "$pgbouncer_tmp_dir/DB_PASSWORD"
+pgbouncer_status=0
+kubectl create secret generic granite-pgbouncer \
+    --namespace="$NAMESPACE" \
+    --from-file=DB_USER="$pgbouncer_tmp_dir/DB_USER" \
+    --from-file=DB_PASSWORD="$pgbouncer_tmp_dir/DB_PASSWORD" \
+    --dry-run=client -o yaml | kubectl apply -f - || pgbouncer_status=$?
+rm -rf "$pgbouncer_tmp_dir"
+unset pgbouncer_user pgbouncer_password
+if (( pgbouncer_status != 0 )); then exit "$pgbouncer_status"; fi
+kubectl apply -k "$KUBERNETES_DIR/pgbouncer/$DEPLOY_ENV"
+kubectl -n "$NAMESPACE" rollout restart deployment/granite-pgbouncer
+kubectl -n "$NAMESPACE" rollout status deployment/granite-pgbouncer --timeout=180s
+
+# =============================================================================
 # Deploy system manifest
 # =============================================================================
 if [[ "$DEPLOY_ENV" == "local" || "$DEPLOY_ENV" == "development" ]]; then

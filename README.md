@@ -38,7 +38,7 @@ Browser ──► Ingress ──► Granite.Web.AppHost / ClientHost (static app
                             ├──► Session (resolve-session, revocation check, JWKS)
                             └──► application paths (configureApplicationRoutes)
 
-Services ──► PostgreSQL (one database per environment)
+Services ──► PgBouncer (granite-pgbouncer, 100 server connections) ──► PostgreSQL (one database per environment)
 Outbox   ──► Kafka
 Session  ──► Okta
 ```
@@ -52,7 +52,8 @@ Session  ──► Okta
 | API client (token request, calls with the token) | Gateway only |
 | Gateway to Session `resolve-session` and revocation check | direct |
 | Gateway and hosts to Session JWKS | direct |
-| Session to Okta; services to PostgreSQL and Kafka | direct |
+| Session to Okta; services to Kafka | direct |
+| Services to PostgreSQL | through PgBouncer (`granite-pgbouncer`) |
 
 The detailed security model (tokenless paths, production Ingress, rate limits) is in [CLAUDE.md](CLAUDE.md#security-split-and-call-routing).
 
@@ -106,7 +107,7 @@ The React 19 / Mantine front end: published components (`granite.web.authenticat
 
 ### Granite.Kubernetes
 
-Kustomize base and overlays (`local`, `development`, `test`, `production`), one namespace per environment (`granite-local`, `granite-dev`, `granite-test`, `granite-prod`), and the build, deploy, tag and monitoring scripts under `Shared/Granite.Kubernetes/scripts`. See [Shared/Granite.Kubernetes/IMAGE-TAGGING.md](Shared/Granite.Kubernetes/IMAGE-TAGGING.md).
+Kustomize base and overlays (`local`, `development`, `test`, `production`), one namespace per environment (`granite-local`, `granite-dev`, `granite-test`, `granite-prod`), the PgBouncer connection pool in front of PostgreSQL (`Shared/Granite.Kubernetes/pgbouncer/<env>`, transaction pooling, 100 server connections, applied by `granite-system-deploy`), and the build, deploy, tag and monitoring scripts under `Shared/Granite.Kubernetes/scripts`. See [Shared/Granite.Kubernetes/IMAGE-TAGGING.md](Shared/Granite.Kubernetes/IMAGE-TAGGING.md).
 
 ## REST Endpoints
 

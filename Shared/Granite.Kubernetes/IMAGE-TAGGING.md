@@ -41,6 +41,8 @@ All images live in `ghcr.io/johnliebenau/granite/` (29 repositories):
 
 The managed list is `IMAGES` in `granite-image-tags.{ps1,sh}`.
 
+Third-party images are the exception: `ghcr.io/navikt/mock-oauth2-server:6.1.3` (`oauth2-mock/`) and `edoburu/pgbouncer:v1.26.1-p0` (`pgbouncer/<env>`). Each keeps its own pinned tag in its own kustomization, outside `base/` and the overlays, so neither the `IMAGE_TAG` replacement (§5.3) nor the deploy scripts' `newTag` step (§5.2) touches it; they are not in `IMAGES`, are never built, promoted or deleted by these scripts, and change only by editing the pinned tag. PgBouncer is labelled `system: granite-infra` (not `system=granite`), so the restart and wait loops skip it; `granite-system-deploy` applies, restarts and waits for it before the Granite hosts.
+
 ## 3. Build metadata
 
 | Variable | Meaning | Set by |

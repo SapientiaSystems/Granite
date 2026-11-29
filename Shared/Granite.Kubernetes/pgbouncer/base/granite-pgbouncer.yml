@@ -1,0 +1,90 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: granite-pgbouncer
+  labels:
+    app: granite-pgbouncer
+    system: granite-infra
+    role: database-pool
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: granite-pgbouncer
+  template:
+    metadata:
+      labels:
+        app: granite-pgbouncer
+        system: granite-infra
+        role: database-pool
+    spec:
+      containers:
+        - name: pgbouncer
+          image: edoburu/pgbouncer:v1.26.1-p0
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 5432
+          env:
+            - name: DB_HOST
+              value: replace-with-database-host
+            - name: DB_PORT
+              value: "5432"
+            - name: DB_USER
+              valueFrom:
+                secretKeyRef:
+                  name: granite-pgbouncer
+                  key: DB_USER
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: granite-pgbouncer
+                  key: DB_PASSWORD
+            - name: LISTEN_PORT
+              value: "5432"
+            - name: POOL_MODE
+              value: transaction
+            - name: DEFAULT_POOL_SIZE
+              value: "100"
+            - name: MAX_DB_CONNECTIONS
+              value: "100"
+            - name: MAX_CLIENT_CONN
+              value: "1000"
+            - name: AUTH_TYPE
+              value: scram-sha-256
+            - name: IGNORE_STARTUP_PARAMETERS
+              value: extra_float_digits
+            - name: SERVER_RESET_QUERY
+              value: ""
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
+          readinessProbe:
+            tcpSocket:
+              port: 5432
+            initialDelaySeconds: 2
+            periodSeconds: 5
+          livenessProbe:
+            tcpSocket:
+              port: 5432
+            initialDelaySeconds: 10
+            periodSeconds: 15
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: granite-pgbouncer
+  labels:
+    app: granite-pgbouncer
+    system: granite-infra
+spec:
+  type: ClusterIP
+  selector:
+    app: granite-pgbouncer
+  ports:
+    - port: 5432
+      targetPort: 5432
+      protocol: TCP

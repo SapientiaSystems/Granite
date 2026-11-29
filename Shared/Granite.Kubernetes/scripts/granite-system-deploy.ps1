@@ -599,6 +599,48 @@ if ($DeployEnv -eq "local") {
 }
 
 # =============================================================================
+# Deploy the PgBouncer connection pool (database credentials never logged)
+# =============================================================================
+Write-Host "Deploying granite-pgbouncer..." -ForegroundColor Cyan
+$pgbouncerUser     = $env:DB_USERNAME
+$pgbouncerPassword = $env:DB_PASSWORD
+if ([string]::IsNullOrEmpty($pgbouncerUser) -or [string]::IsNullOrEmpty($pgbouncerPassword)) {
+    if ($DeployEnv -eq "local") {
+        $pgbouncerUser     = "test-user"
+        $pgbouncerPassword = "test-password"
+    }
+    else {
+        Write-Host "  DB_USERNAME and DB_PASSWORD are required for granite-pgbouncer in $DeployEnv." -ForegroundColor Red
+        exit 1
+    }
+}
+$pgbouncerTempDir = Join-Path ([System.IO.Path]::GetTempPath()) ("granite-pgbouncer-" + [Guid]::NewGuid().ToString("N"))
+New-Item -ItemType Directory -Force -Path $pgbouncerTempDir | Out-Null
+& icacls $pgbouncerTempDir /inheritance:r /grant:r "$($env:USERNAME):(OI)(CI)F" | Out-Null
+try {
+    [System.IO.File]::WriteAllText((Join-Path $pgbouncerTempDir "DB_USER"), $pgbouncerUser)
+    [System.IO.File]::WriteAllText((Join-Path $pgbouncerTempDir "DB_PASSWORD"), $pgbouncerPassword)
+    kubectl create secret generic granite-pgbouncer `
+        --namespace=$Namespace `
+        "--from-file=DB_USER=$(Join-Path $pgbouncerTempDir 'DB_USER')" `
+        "--from-file=DB_PASSWORD=$(Join-Path $pgbouncerTempDir 'DB_PASSWORD')" `
+        --dry-run=client -o yaml | kubectl apply -f -
+    $pgbouncerExit = $LASTEXITCODE
+}
+finally {
+    Remove-Item -Recurse -Force -ErrorAction SilentlyContinue $pgbouncerTempDir
+    $pgbouncerUser     = $null
+    $pgbouncerPassword = $null
+}
+if ($pgbouncerExit -ne 0) { exit $pgbouncerExit }
+kubectl apply -k (Join-Path $KubernetesDir "pgbouncer\$DeployEnv")
+if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+kubectl -n $Namespace rollout restart deployment/granite-pgbouncer
+if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+kubectl -n $Namespace rollout status deployment/granite-pgbouncer --timeout=180s
+if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+# =============================================================================
 # Deploy system manifest
 # =============================================================================
 function Get-GraniteDeployments {
