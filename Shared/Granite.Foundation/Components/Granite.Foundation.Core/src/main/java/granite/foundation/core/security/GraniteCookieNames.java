@@ -21,6 +21,7 @@ final class GraniteCookieNames
     private final String session;
     private final String device;
     private final String login;
+    private final String pending;
     private final String csrf;
 
     public
@@ -34,6 +35,7 @@ final class GraniteCookieNames
         this.session = HOST_PREFIX + prefix + "_SID";
         this.device  = HOST_PREFIX + prefix + "_DID";
         this.login   = HOST_PREFIX + prefix + "_LOGIN";
+        this.pending = HOST_PREFIX + prefix + "_PENDING";
         this.csrf    = HOST_PREFIX + prefix + "-XSRF-TOKEN";
     }
 
@@ -51,6 +53,9 @@ final class GraniteCookieNames
 
     public String
     getLogin() { return login; }
+
+    public String
+    getPending() { return pending; }
 
     public String
     getCsrf() { return csrf; }

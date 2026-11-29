@@ -10,6 +10,7 @@ import granite.foundation.core.security.JwtCheckMode;
 import granite.foundation.core.security.GraniteResourceServerSettings;
 import granite.foundation.core.security.ApplicationRolesManager;
 import granite.foundation.core.security.GraniteApplicationRolesManagerSupplier;
+import granite.foundation.core.security.TwoFactorSettings;
 import granite.user.server.application.ApplicationConfiguration;
 import granite.user.server.application.LoginLockoutPolicy;
 import granite.user.server.application.MappingModule;
@@ -143,6 +144,14 @@ class AbstractGraniteUserServerConfiguration
             new PasswordPolicy(
                 environment.getProperty("granite.user.password.min-length",Integer.class,8),
                 PasswordPolicy.MAX_LENGTH);
+    }
+
+    @Bean
+    @SingletonScoped
+    public TwoFactorSettings
+    twoFactorSettings(Environment environment)
+    {
+        return TwoFactorSettings.from(environment);
     }
 
     @Bean

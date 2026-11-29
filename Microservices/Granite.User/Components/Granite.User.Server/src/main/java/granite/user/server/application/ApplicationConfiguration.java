@@ -5,6 +5,7 @@
 package granite.user.server.application;
 
 import granite.foundation.core.security.ApplicationRolesManager;
+import granite.foundation.core.security.TwoFactorSettings;
 import granite.user.server.domain.IUserRepository;
 import granite.user.service.event.IUserEventSender;
 import org.modelmapper.ModelMapper;
@@ -29,9 +30,12 @@ class ApplicationConfiguration
         PasswordEncoder        encoder,
         LoginLockoutPolicy     lockoutPolicy,
         PasswordPolicy         passwordPolicy,
-        ApplicationRolesManager roles)
+        ApplicationRolesManager roles,
+        TwoFactorSettings       twoFactorSettings)
     {
-        return new UserCommandService(repository,sender,mapper,encoder,lockoutPolicy,roles,passwordPolicy);
+        return
+            new UserCommandService(
+                repository,sender,mapper,encoder,lockoutPolicy,roles,passwordPolicy,twoFactorSettings);
     }
     @Bean
     @RequestScoped

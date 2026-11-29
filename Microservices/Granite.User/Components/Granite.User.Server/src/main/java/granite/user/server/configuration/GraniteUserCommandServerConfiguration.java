@@ -5,6 +5,7 @@
 package granite.user.server.configuration;
 
 import granite.foundation.core.security.ApplicationRolesManager;
+import granite.foundation.core.security.TwoFactorContact;
 import granite.user.server.domain.IUserRepository;
 import granite.user.server.platform.AuthorityRenamer;
 import granite.user.server.platform.CommandPlatformConfiguration;
@@ -77,7 +78,29 @@ class GraniteUserCommandServerConfiguration
                         Binder
                             .get(environment)
                             .bind("granite.user.bootstrap.authorities",Bindable.listOf(String.class))
-                            .orElse(List.of("ROLE_USER")))));
+                            .orElse(List.of("ROLE_USER")))),
+                bootstrapValues(environment));
+    }
+
+    protected Map<String,Object>
+    bootstrapValues(Environment environment)
+    {
+        Map<String,Object> values = new LinkedHashMap<>();
+
+        putIfSet(values,TwoFactorContact.EMAIL_KEY,environment.getProperty("granite.user.bootstrap.email"));
+        putIfSet(values,TwoFactorContact.PHONE_KEY,environment.getProperty("granite.user.bootstrap.phone"));
+        putIfSet(
+            values,
+            TwoFactorContact.METHOD_KEY,
+            environment.getProperty("granite.user.bootstrap.two-factor-method"));
+        return values;
+    }
+
+    private void
+    putIfSet(Map<String,Object> values,String key,String value)
+    {
+        if (value != null && !value.isBlank())
+            values.put(key,value.trim());
     }
 
     @Bean

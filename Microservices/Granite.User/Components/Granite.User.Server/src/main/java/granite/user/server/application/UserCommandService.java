@@ -5,6 +5,9 @@
 package granite.user.server.application;
 
 import granite.foundation.core.security.ApplicationRolesManager;
+import granite.foundation.core.security.InvalidTwoFactorContactException;
+import granite.foundation.core.security.TwoFactorContact;
+import granite.foundation.core.security.TwoFactorSettings;
 import granite.user.server.domain.IUserEvent;
 import granite.user.server.domain.IUserEventObserver;
 import granite.user.server.domain.IUserRepository;
@@ -43,6 +46,7 @@ class UserCommandService
     private final LoginLockoutPolicy lockoutPolicy;
     private final ApplicationRolesManager roles;
     private final PasswordPolicy     passwordPolicy;
+    private final TwoFactorSettings  twoFactorSettings;
     private final Logger             logger;
 
     public UserCommandService(
@@ -56,7 +60,6 @@ class UserCommandService
         this(r,s,m,e,p,a,new PasswordPolicy(1,PasswordPolicy.MAX_LENGTH));
     }
 
-    @Inject
     public UserCommandService(
         IUserRepository    r,
         IUserEventSender   s,
@@ -66,14 +69,29 @@ class UserCommandService
         ApplicationRolesManager a,
         PasswordPolicy     pp)
     {
-        repository     = r;
-        sender         = s;
-        mapper         = m;
-        encoder        = e;
-        lockoutPolicy  = p;
-        roles          = a;
-        passwordPolicy = pp;
-        logger         = LogManager.getLogger(UserCommandService.class);
+        this(r,s,m,e,p,a,pp,TwoFactorSettings.disabled());
+    }
+
+    @Inject
+    public UserCommandService(
+        IUserRepository    r,
+        IUserEventSender   s,
+        ModelMapper        m,
+        PasswordEncoder    e,
+        LoginLockoutPolicy p,
+        ApplicationRolesManager a,
+        PasswordPolicy     pp,
+        TwoFactorSettings  t)
+    {
+        repository        = r;
+        sender            = s;
+        mapper            = m;
+        encoder           = e;
+        lockoutPolicy     = p;
+        roles             = a;
+        passwordPolicy    = pp;
+        twoFactorSettings = t;
+        logger            = LogManager.getLogger(UserCommandService.class);
     }
 
     @Override
@@ -824,6 +842,7 @@ class UserCommandService
 
         requireAddedRoles(user,data);
         requireStrongPassword(data);
+        requireTwoFactorContact(user,data);
         applyUpdate(user,data);
 
         return context;
@@ -915,6 +934,7 @@ class UserCommandService
             {
                 requireAddedRoles(entity,data);
                 requireStrongPassword(data);
+                requireTwoFactorContact(entity,data);
             }
         }
 
@@ -1017,7 +1037,9 @@ class UserCommandService
         Throwable cause = e instanceof CompletionException && e.getCause() != null ? e.getCause() : e;
 
         return
-            cause instanceof UnknownRoleException || cause instanceof WeakPasswordException
+            cause instanceof UnknownRoleException ||
+            cause instanceof WeakPasswordException ||
+            cause instanceof InvalidTwoFactorContactException
                 ? cause.getMessage()
                 : fallback;
     }
@@ -1086,7 +1108,34 @@ class UserCommandService
 
         user.setPassword(hash(data.getPassword()));
         replaceValues(user,data.getValues());
+        requireTwoFactorContact(user);
         return user;
+    }
+
+    private void
+    requireTwoFactorContact(User user)
+    {
+        requireTwoFactorContact(user.getUserName(),user.getPassword() != null,user.getValues());
+    }
+
+    private void
+    requireTwoFactorContact(User user,UpdateUserData data)
+    {
+        boolean hasPassword =
+            data.getPassword().filter(password -> !isUnchangedPassword(password)).isPresent() ||
+            user.getPassword() != null;
+        String userName =
+            data.getUserName().filter(name -> !name.isBlank()).orElse(user.getUserName());
+        Map<String,Object> values = data.getValues().orElse(user.getValues());
+
+        requireTwoFactorContact(userName,hasPassword,values);
+    }
+
+    private void
+    requireTwoFactorContact(String userName,boolean hasPassword,Map<String,Object> values)
+    {
+        if (hasPassword && twoFactorSettings.isRequiredFor(userName))
+            TwoFactorContact.from(values);
     }
 
     private void

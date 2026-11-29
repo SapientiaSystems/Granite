@@ -166,6 +166,38 @@ class UserBootstrapperTest
         assertEquals(Set.of("ROLE_AUDITOR"),find(environment.getProperty("granite.user.bootstrap.user-name")).orElseThrow().getAuthorities());
     }
 
+    @Test
+    public void
+    seamGivesTheConfiguredContactToNewAndExistingUsers()
+    {
+        String userName = uniqueUserName();
+
+        assertTrue(bootstrapper(true,userName,"first-secret").bootstrap());
+        assertFalse(find(userName).orElseThrow().getValues().containsKey("email"));
+
+        MockEnvironment environment = environment(true,"local");
+
+        environment.setProperty("granite.user.bootstrap.user-name",userName);
+        environment.setProperty("granite.user.bootstrap.email","admin@example.com");
+        environment.setProperty("granite.user.bootstrap.two-factor-method","EMAIL");
+
+        assertFalse(
+            new GraniteUserCommandServerConfiguration()
+                .userBootstrapper(
+                    context.getBeanProvider(IUserRepository.class),
+                    context.getBeanProvider(ISpringUnitOfWorkManager.class),
+                    encoder,
+                    environment,
+                    new GraniteApplicationRolesManagerSupplier().get())
+                .bootstrap());
+
+        User updated = find(userName).orElseThrow();
+
+        assertEquals("admin@example.com",updated.getValues().get("email"));
+        assertEquals("EMAIL",updated.getValues().get("twoFactorMethod"));
+        assertTrue(encoder.matches("first-secret",updated.getPassword()));
+    }
+
     private UserBootstrapper
     bootstrapper(boolean enabled,String userName,String password)
     {

@@ -28,6 +28,7 @@ class GraniteCookieNamesTest
         assertEquals("__Host-GRANITE_SID",names.getSession());
         assertEquals("__Host-GRANITE_DID",names.getDevice());
         assertEquals("__Host-GRANITE_LOGIN",names.getLogin());
+        assertEquals("__Host-GRANITE_PENDING",names.getPending());
         assertEquals("__Host-GRANITE-XSRF-TOKEN",names.getCsrf());
     }
 
@@ -40,6 +41,7 @@ class GraniteCookieNamesTest
         assertEquals("__Host-POPLAR_SID",names.getSession());
         assertEquals("__Host-POPLAR_DID",names.getDevice());
         assertEquals("__Host-POPLAR_LOGIN",names.getLogin());
+        assertEquals("__Host-POPLAR_PENDING",names.getPending());
         assertEquals("__Host-POPLAR-XSRF-TOKEN",names.getCsrf());
     }
 
@@ -70,7 +72,7 @@ class GraniteCookieNamesTest
         var names = new GraniteCookieNames("POPLAR");
 
         for (var name : List.of(
-                names.getSession(),names.getDevice(),names.getLogin(),names.getCsrf()))
+                names.getSession(),names.getDevice(),names.getLogin(),names.getPending(),names.getCsrf()))
         {
             var cookie = names.hostCookie(name,"v").build().toString();
 
