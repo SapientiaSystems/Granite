@@ -16,7 +16,7 @@ Granite is a reusable, multi-service Spring Boot backend with a React web front 
 ## Features
 
 - **Gateway Security Split**: the Gateway performs all authentication and every role/path rule; service hosts only verify the JWT (signature, expiry, issuer, audience) through one shared `GraniteJwtCheckSecurity` chain
-- **Sessions and Login**: password and Okta login, switchable per environment; server-side sessions bound to an application, `__Host-` cookies, change password, admin session management
+- **Sessions and Login**: password and Okta login, switchable per environment; optional two-factor login (a one-time code by email or text after the password, off by default, with exempt accounts); server-side sessions bound to an application, `__Host-` cookies, change password, admin session management
 - **Role Catalog**: one `ApplicationRolesManager` per application with a role hierarchy; Granite owns `ROLE_ADMIN` and `ROLE_CLIENT_ADMIN`
 - **Service Tokens**: the FrontEndController and the Agent call services with client-credential tokens (`SCOPE_internal`); the Agent can act for a user with short-lived delegated tokens
 - **Preferences**: per-user, typed preferences declared on the server and edited through `usePreference` on the web side
@@ -66,7 +66,7 @@ Users, passwords and per-user values (including preferences). Hosts: CommandHost
 
 ### Granite.Session
 
-Sessions, password and Okta login, JWT issuing and JWKS, service and delegated tokens, and the OAuth2 client-credentials token endpoint. Hosts: CommandHost (8088), QueryHost (8089). See [Microservices/Granite.Session/Claude.md](Microservices/Granite.Session/Claude.md).
+Sessions, password and Okta login, optional two-factor login codes, JWT issuing and JWKS, service and delegated tokens, and the OAuth2 client-credentials token endpoint. Hosts: CommandHost (8088), QueryHost (8089). See [Microservices/Granite.Session/Claude.md](Microservices/Granite.Session/Claude.md).
 
 ### Granite.Client
 
@@ -116,7 +116,7 @@ All operations are `POST` with JSON bodies, reached through the Gateway.
 |---|---|
 | `/frontendcontroller-user-service`, `/frontendcontroller-admin-service` | `get-/handle-` pairs for Users, Session, Sessions, Preferences, Home, Clients, Owned clients, Feedback, Feedback review, Survey, Survey review, Content, Agent |
 | `/user-command-service`, `/user-query-service` | user create/update/delete, password, values; user queries |
-| `/session-command-service` | `login`, `refresh`, `logout`, Okta start/complete, `issue-service-token`, `issue-delegated-token`, `oauth2/token`, `/.well-known/jwks.json` |
+| `/session-command-service` | `login`, `refresh`, `logout`, Okta start/complete, `verify-login-code`, `issue-service-token`, `issue-delegated-token`, `oauth2/token`, `/.well-known/jwks.json` |
 | `/session-query-service` | session queries, `find-sessions-by-key` |
 | `/client-command-service`, `/client-query-service` | Client administration, `rotate-own-client-secret`, `verify-client-credentials` |
 | `/feedback-*-service`, `/survey-*-service`, `/content-*-service`, `/agent-*-service` | the help services |
