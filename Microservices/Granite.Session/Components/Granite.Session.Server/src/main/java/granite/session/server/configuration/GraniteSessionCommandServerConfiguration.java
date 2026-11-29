@@ -102,17 +102,17 @@ class GraniteSessionCommandServerConfiguration
     @Bean
     @RequestScoped
     public IEmailMessageSender
-    loginCodeEmailSender(IOutboxEventRepository repository)
+    loginCodeEmailSender(IOutboxEventRepository repository,TwoFactorLoginSettings settings)
     {
-        return new OutboxEventEmailMessageSender(repository);
+        return new OutboxEventEmailMessageSender(repository,settings.getCodeLifetime());
     }
 
     @Bean
     @RequestScoped
     public ITextMessageSender
-    loginCodeTextSender(IOutboxEventRepository repository)
+    loginCodeTextSender(IOutboxEventRepository repository,TwoFactorLoginSettings settings)
     {
-        return new OutboxEventTextMessageSender(repository);
+        return new OutboxEventTextMessageSender(repository,settings.getCodeLifetime());
     }
 
     @Bean

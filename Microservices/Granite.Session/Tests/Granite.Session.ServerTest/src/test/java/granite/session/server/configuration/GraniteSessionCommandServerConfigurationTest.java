@@ -122,10 +122,11 @@ class GraniteSessionCommandServerConfigurationTest
     public void
     loginCodeSendersWriteToTheOutbox()
     {
-        IOutboxEventRepository outbox = Mockito.mock(IOutboxEventRepository.class);
+        IOutboxEventRepository outbox   = Mockito.mock(IOutboxEventRepository.class);
+        TwoFactorLoginSettings settings = subject.twoFactorLoginSettings(new MockEnvironment());
 
-        assertInstanceOf(OutboxEventEmailMessageSender.class,subject.loginCodeEmailSender(outbox));
-        assertInstanceOf(OutboxEventTextMessageSender.class,subject.loginCodeTextSender(outbox));
+        assertInstanceOf(OutboxEventEmailMessageSender.class,subject.loginCodeEmailSender(outbox,settings));
+        assertInstanceOf(OutboxEventTextMessageSender.class,subject.loginCodeTextSender(outbox,settings));
     }
 
     @Test
