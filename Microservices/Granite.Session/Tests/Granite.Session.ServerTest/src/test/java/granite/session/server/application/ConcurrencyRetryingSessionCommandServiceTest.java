@@ -15,6 +15,7 @@ import granite.session.service.requestreply.StartOktaLoginReply;
 import granite.session.service.requestreply.StartOktaLoginRequest;
 import granite.session.service.requestreply.RefreshReply;
 import granite.session.service.requestreply.RefreshRequest;
+import granite.session.service.requestreply.VerifyLoginCodeRequest;
 import jakarta.persistence.OptimisticLockException;
 import jakarta.persistence.RollbackException;
 import org.junit.jupiter.api.BeforeEach;
@@ -162,6 +163,41 @@ class ConcurrencyRetryingSessionCommandServiceTest
         assertFalse(reply.isSuccess());
         assertEquals("Unable to log in",reply.getFailureMessage());
         Mockito.verify(delegate,Mockito.times(2)).completeOktaLogin(okta);
+    }
+
+    @Test
+    public void
+    retriesVerifyLoginCodeOnce()
+    {
+        VerifyLoginCodeRequest verify  = new VerifyLoginCodeRequest().setTransactionId("t").setCode("123456");
+        LoginReply             success = new LoginReply(verify).setSuccess(true);
+
+        Mockito
+            .when(delegate.verifyLoginCode(verify))
+            .thenThrow(new OptimisticLockException("stale pending login"))
+            .thenReturn(CompletableFuture.completedFuture(success));
+
+        LoginReply reply = subject.verifyLoginCode(verify).toCompletableFuture().join();
+
+        assertTrue(reply.isSuccess());
+        Mockito.verify(delegate,Mockito.times(2)).verifyLoginCode(verify);
+    }
+
+    @Test
+    public void
+    secondVerifyLoginCodeConflictIsAGenericFailure()
+    {
+        VerifyLoginCodeRequest verify = new VerifyLoginCodeRequest().setTransactionId("t").setCode("123456");
+
+        Mockito
+            .when(delegate.verifyLoginCode(verify))
+            .thenThrow(new RollbackException("commit failed"));
+
+        LoginReply reply = subject.verifyLoginCode(verify).toCompletableFuture().join();
+
+        assertFalse(reply.isSuccess());
+        assertEquals("Unable to log in",reply.getFailureMessage());
+        Mockito.verify(delegate,Mockito.times(2)).verifyLoginCode(verify);
     }
 
     @Test

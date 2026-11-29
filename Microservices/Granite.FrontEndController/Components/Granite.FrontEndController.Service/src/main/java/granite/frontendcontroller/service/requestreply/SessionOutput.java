@@ -24,6 +24,7 @@ class SessionOutput
     private String       redirectUrl;
     private boolean      loggedOut;
     private boolean      passwordSet;
+    private String       codeDestination;
     private List<String> failureMessages;
 
     public
@@ -39,6 +40,7 @@ class SessionOutput
         redirectUrl     = null;
         loggedOut       = false;
         passwordSet     = false;
+        codeDestination = null;
         failureMessages = new ArrayList<>();
     }
 
@@ -134,6 +136,13 @@ class SessionOutput
     }
 
     public SessionOutput
+    setCodeDestination(String value)
+    {
+        codeDestination = value;
+        return this;
+    }
+
+    public SessionOutput
     setFailureMessages(List<String> value)
     {
         failureMessages = value;
@@ -166,6 +175,9 @@ class SessionOutput
 
     public boolean
     isPasswordSet() { return passwordSet; }
+
+    public String
+    getCodeDestination() { return codeDestination; }
 
     public List<String>
     getFailureMessages() { return failureMessages; }

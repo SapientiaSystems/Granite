@@ -29,16 +29,22 @@ import granite.session.server.application.OktaRoleAssignment;
 import granite.session.server.application.OktaSettings;
 import granite.session.server.application.OktaUnmappedGroups;
 import granite.session.server.application.RefreshTokenService;
+import granite.session.server.application.TwoFactorLoginSettings;
+import granite.foundation.core.security.TwoFactorSettings;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.core.io.DefaultResourceLoader;
 import org.springframework.mock.env.MockEnvironment;
+import strata.outbox.core.repository.IOutboxEventRepository;
+import strata.outbox.core.sender.OutboxEventEmailMessageSender;
+import strata.outbox.core.sender.OutboxEventTextMessageSender;
 
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.KeyPairGenerator;
+import java.time.Duration;
 import java.util.Base64;
 import java.util.List;
 import java.util.Map;
@@ -79,6 +85,47 @@ class GraniteSessionCommandServerConfigurationTest
             env.setActiveProfiles(profile);
             assertNotNull(newJwtTokenService(env,PRIVATE_KEY,PUBLIC_KEY));
         }
+    }
+
+    @Test
+    public void
+    twoFactorSeamsReadTheirProperties()
+    {
+        MockEnvironment env = new MockEnvironment();
+
+        env.setProperty("granite.two-factor.enabled","true");
+        env.setProperty("granite.two-factor.exempt-users","guest,kiosk");
+        env.setProperty("granite.two-factor.code-lifetime","PT3M");
+        env.setProperty("granite.two-factor.max-attempts","4");
+
+        TwoFactorSettings      settings      = subject.twoFactorSettings(env);
+        TwoFactorLoginSettings loginSettings = subject.twoFactorLoginSettings(env);
+
+        assertTrue(settings.isEnabled());
+        assertEquals(Set.of("guest","kiosk"),settings.getExemptUsers());
+        assertEquals(Duration.ofMinutes(3),loginSettings.getCodeLifetime());
+        assertEquals(4,loginSettings.getMaxAttempts());
+        assertFalse(subject.twoFactorSettings(new MockEnvironment()).isEnabled());
+    }
+
+    @Test
+    public void
+    invalidTwoFactorSettingsFailStartup()
+    {
+        MockEnvironment env = new MockEnvironment();
+
+        env.setProperty("granite.two-factor.message","no code here");
+        assertThrows(IllegalStateException.class,() -> subject.twoFactorLoginSettings(env));
+    }
+
+    @Test
+    public void
+    loginCodeSendersWriteToTheOutbox()
+    {
+        IOutboxEventRepository outbox = Mockito.mock(IOutboxEventRepository.class);
+
+        assertInstanceOf(OutboxEventEmailMessageSender.class,subject.loginCodeEmailSender(outbox));
+        assertInstanceOf(OutboxEventTextMessageSender.class,subject.loginCodeTextSender(outbox));
     }
 
     @Test

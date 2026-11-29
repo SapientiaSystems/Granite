@@ -16,6 +16,7 @@ interface SessionInput
     application?: string | null;
     currentPassword?: string | null;
     newPassword?: string | null;
+    loginCode?: string | null;
 }
 
 //////////////////////////////////////////////////////////////////////////////

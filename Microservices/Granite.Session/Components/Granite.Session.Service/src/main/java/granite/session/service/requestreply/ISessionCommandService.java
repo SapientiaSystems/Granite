@@ -18,6 +18,9 @@ interface ISessionCommandService
     CompletionStage<CompleteOktaLoginReply>
     completeOktaLogin(CompleteOktaLoginRequest request);
 
+    CompletionStage<LoginReply>
+    verifyLoginCode(VerifyLoginCodeRequest request);
+
     CompletionStage<LogoutReply>
     logout(LogoutRequest request);
 

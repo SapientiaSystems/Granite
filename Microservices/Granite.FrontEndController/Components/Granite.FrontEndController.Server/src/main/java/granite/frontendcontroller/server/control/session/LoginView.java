@@ -16,6 +16,7 @@ import granite.frontendcontroller.service.requestreply.SessionInput;
 import granite.frontendcontroller.service.requestreply.SessionOutput;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
@@ -73,6 +74,20 @@ class LoginView
     {
         SessionData data = reply.getSessionData();
         String      handle = reply.getSessionHandle();
+
+        if (reply.isSuccess() && reply.isCodeRequired() && !isBlank(reply.getTransactionId()))
+        {
+            context.addSetCookie(cookies.issuePending(reply.getTransactionId()));
+
+            return
+                describe(input)
+                    .setUserName(input.getUserName())
+                    .setStatus(VerifyLoginCodeView.CODE_REQUIRED)
+                    .setCodeDestination(reply.getCodeDestination());
+        }
+
+        if (!reply.isSuccess() && VerifyLoginCodeView.NOT_SET_UP.equals(reply.getFailureMessage()))
+            return refused(input).setFailureMessages(List.of(VerifyLoginCodeView.NOT_SET_UP));
 
         if (!reply.isSuccess() || data == null || handle == null || handle.isBlank())
             return refused(input);

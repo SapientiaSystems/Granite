@@ -15,7 +15,8 @@ class PublicFrontEndInputMatcher
         Set.of(
             "Session.New->Login->LoginView",
             "Session.New->StartOktaLogin->LoginView",
-            "Session.New->CompleteOktaLogin->LoginView");
+            "Session.New->CompleteOktaLogin->LoginView",
+            "Session.New->VerifyLoginCode->LoginView");
 
     public
     PublicFrontEndInputMatcher()

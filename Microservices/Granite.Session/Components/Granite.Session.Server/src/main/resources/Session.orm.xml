@@ -138,4 +138,47 @@
         </attributes>
     </entity>
 
+    <entity class="granite.session.server.domain.PendingLogin" access="PROPERTY">
+        <table name="PendingLogin"/>
+        <attributes>
+            <id name="primaryId">
+                <column name="pendingLoginId"/>
+                <generated-value strategy="IDENTITY"/>
+            </id>
+            <basic name="created">
+                <column name="created"/>
+            </basic>
+            <basic name="lastModified">
+                <column name="lastModified"/>
+            </basic>
+            <basic name="hashedTransactionId" optional="false">
+                <column name="hashedTransactionId" unique="true" nullable="false" column-definition="VARCHAR(64)"/>
+            </basic>
+            <basic name="userId" optional="false">
+                <column name="userId" nullable="false"/>
+            </basic>
+            <basic name="deviceId" optional="false">
+                <column name="deviceId" nullable="false" column-definition="VARCHAR(255)"/>
+            </basic>
+            <basic name="application">
+                <column name="application" column-definition="VARCHAR(32)"/>
+            </basic>
+            <basic name="method">
+                <column name="method" column-definition="VARCHAR(8)"/>
+            </basic>
+            <basic name="codeHash" optional="false">
+                <column name="codeHash" nullable="false" column-definition="VARCHAR(64)"/>
+            </basic>
+            <basic name="attempts" optional="false">
+                <column name="attempts" nullable="false"/>
+            </basic>
+            <basic name="expires" optional="false">
+                <column name="expires" nullable="false"/>
+            </basic>
+            <version name="version">
+                <column name="version"/>
+            </version>
+        </attributes>
+    </entity>
+
 </entity-mappings>

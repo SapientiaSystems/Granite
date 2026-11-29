@@ -78,6 +78,7 @@ class GraniteSessionServerConfigurationTest
         assertFalse(paths.contains("/session-command-service/login-with-oauth2"));
         assertFalse(paths.contains("/session-command-service/start-okta-login"));
         assertFalse(paths.contains("/session-command-service/complete-okta-login"));
+        assertFalse(paths.contains("/session-command-service/verify-login-code"));
     }
 
     @Test

@@ -169,7 +169,7 @@ class GatewayProductionRoutesTest
         String admin   = backend.sign(List.of("ROLE_ADMIN"));
         String service = backend.signClientServiceToken("granite-frontendcontroller");
 
-        for (String path : List.of("/session-command-service/start-okta-login","/session-command-service/complete-okta-login"))
+        for (String path : List.of("/session-command-service/start-okta-login","/session-command-service/complete-okta-login","/session-command-service/verify-login-code"))
         {
             assertEquals(401,post(path,null),path);
             assertEquals(403,post(path,admin),path);

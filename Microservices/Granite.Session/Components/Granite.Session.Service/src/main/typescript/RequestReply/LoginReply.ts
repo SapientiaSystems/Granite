@@ -9,4 +9,7 @@ interface LoginReply
     accessToken?: string;
     refreshToken?: string;
     sessionHandle?: string;
+    codeRequired?: boolean;
+    transactionId?: string;
+    codeDestination?: string;
 }

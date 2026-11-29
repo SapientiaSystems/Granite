@@ -14,7 +14,8 @@ import java.util.Objects;
 public
 class SessionCookies
 {
-    private static final Duration LOGIN_LIFETIME = Duration.ofMinutes(5);
+    private static final Duration LOGIN_LIFETIME   = Duration.ofMinutes(5);
+    private static final Duration PENDING_LIFETIME = Duration.ofMinutes(15);
 
     private final GraniteCookieNames names;
 
@@ -54,6 +55,18 @@ class SessionCookies
     }
 
     public String
+    issuePending(String transactionId)
+    {
+        return pendingBuilder(transactionId).maxAge(PENDING_LIFETIME).build().toString();
+    }
+
+    public String
+    clearPending()
+    {
+        return pendingBuilder("").maxAge(0).build().toString();
+    }
+
+    public String
     getSessionName() { return names.getSession(); }
 
     public String
@@ -61,6 +74,9 @@ class SessionCookies
 
     public String
     getLoginName() { return names.getLogin(); }
+
+    public String
+    getPendingName() { return names.getPending(); }
 
     private ResponseCookie.ResponseCookieBuilder
     builder(String value)
@@ -72,6 +88,12 @@ class SessionCookies
     loginBuilder(String value)
     {
         return names.hostCookie(names.getLogin(),value).httpOnly(true).sameSite("Lax");
+    }
+
+    private ResponseCookie.ResponseCookieBuilder
+    pendingBuilder(String value)
+    {
+        return names.hostCookie(names.getPending(),value).httpOnly(true).sameSite("Strict");
     }
 }
 

@@ -84,6 +84,17 @@ class SessionCommandServiceClient
     }
 
     @Override
+    public CompletionStage<LoginReply>
+    verifyLoginCode(VerifyLoginCodeRequest request)
+    {
+        return
+            doPostAsync(
+                "verify-login-code",
+                LoginReply.class,
+                request);
+    }
+
+    @Override
     public CompletionStage<LogoutReply>
     logout(LogoutRequest request)
     {

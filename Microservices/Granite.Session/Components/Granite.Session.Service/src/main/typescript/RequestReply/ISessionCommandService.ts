@@ -5,6 +5,7 @@ import {StartOktaLoginRequest} from "./StartOktaLoginRequest";
 import {StartOktaLoginReply} from "./StartOktaLoginReply";
 import {CompleteOktaLoginRequest} from "./CompleteOktaLoginRequest";
 import {CompleteOktaLoginReply} from "./CompleteOktaLoginReply";
+import {VerifyLoginCodeRequest} from "./VerifyLoginCodeRequest";
 import {LogoutRequest} from "./LogoutRequest";
 import {LogoutReply} from "./LogoutReply";
 import {LogoutAllForUserRequest} from "./LogoutAllForUserRequest";
@@ -33,6 +34,9 @@ interface ISessionCommandService
 
     completeOktaLogin(request: CompleteOktaLoginRequest):
         ICompletionStage<CompleteOktaLoginReply>;
+
+    verifyLoginCode(request: VerifyLoginCodeRequest):
+        ICompletionStage<LoginReply>;
 
     logout(request: LogoutRequest):
         ICompletionStage<LogoutReply>;

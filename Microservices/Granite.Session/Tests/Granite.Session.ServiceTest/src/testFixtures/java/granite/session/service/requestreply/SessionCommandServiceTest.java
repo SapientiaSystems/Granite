@@ -62,6 +62,26 @@ class SessionCommandServiceTest
 
     @Test
     public void
+    testVerifyLoginCodeWithUnknownTransactionFails()
+    {
+        LoginReply reply =
+            getSubject()
+                .verifyLoginCode(
+                    new VerifyLoginCodeRequest()
+                        .setTransactionId("unknown-" + UUID.randomUUID())
+                        .setCode("123456")
+                        .setDeviceId(uniqueDeviceId()))
+                .toCompletableFuture()
+                .join();
+
+        Assertions.assertFalse(reply.isSuccess());
+        Assertions.assertFalse(reply.isCodeRequired());
+        Assertions.assertNull(reply.getAccessToken());
+        Assertions.assertNull(reply.getSessionData());
+    }
+
+    @Test
+    public void
     testLogout()
     {
         LoginReply loginReply =

@@ -135,7 +135,7 @@ class GatewaySessionCookieTest
 
         register(handle,"ROLE_ADMIN");
 
-        for (String path : List.of("/session-command-service/start-okta-login","/session-command-service/complete-okta-login"))
+        for (String path : List.of("/session-command-service/start-okta-login","/session-command-service/complete-okta-login","/session-command-service/verify-login-code"))
         {
             int before = backend.getReceivedBodies().size();
 

@@ -6,8 +6,10 @@ package granite.session.server.platform;
 
 import granite.session.server.application.TestConfiguration;
 import granite.session.server.domain.IOktaLoginTransactionRepository;
+import granite.session.server.domain.IPendingLoginRepository;
 import granite.session.server.domain.ISessionRepository;
 import granite.session.server.domain.OktaLoginTransaction;
+import granite.session.server.domain.PendingLogin;
 import granite.session.server.domain.Session;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -132,6 +134,43 @@ class SessionPurgeJobTest
 
     @Test
     public void
+    purgeDeletesOnlyExpiredPendingLogins()
+    {
+        String expired = savePendingLogin(Instant.now().minus(Duration.ofMinutes(1)));
+        String live    = savePendingLogin(Instant.now().plus(Duration.ofMinutes(5)));
+
+        assertTrue(job.purgeExpiredPendingLogins() >= 1);
+        assertFalse(pendingLoginExists(expired));
+        assertTrue(pendingLoginExists(live));
+    }
+
+    @Test
+    public void
+    pendingLoginPurgeHonoursBatchSize()
+    {
+        job.purgeExpiredPendingLogins();
+
+        String expiredA = savePendingLogin(Instant.now().minus(Duration.ofHours(2)));
+        String expiredB = savePendingLogin(Instant.now().minus(Duration.ofHours(1)));
+
+        SessionPurgeJob batchOfOne =
+            new SessionPurgeJob(
+                context.getBeanProvider(ISessionRepository.class),
+                context.getBeanProvider(IOktaLoginTransactionRepository.class),
+                context.getBeanProvider(IPendingLoginRepository.class),
+                context.getBeanProvider(ISpringUnitOfWorkManager.class),
+                Clock.systemUTC(),
+                Duration.ofMinutes(15),
+                1,
+                false);
+
+        assertEquals(1,batchOfOne.purgeExpiredPendingLogins());
+        assertFalse(pendingLoginExists(expiredA),"the oldest expired pending login goes first");
+        assertTrue(pendingLoginExists(expiredB));
+    }
+
+    @Test
+    public void
     scheduleIsDisabledByProperty()
     {
         assertFalse(job.isAutoStartup());
@@ -173,6 +212,39 @@ class SessionPurgeJobTest
                             .setDeviceId("purge-device")
                             .setExpires(expires)));
         return hash;
+    }
+
+    private String
+    savePendingLogin(Instant expires)
+    {
+        String hash = (UUID.randomUUID().toString() + UUID.randomUUID()).replace("-","");
+
+        transaction.executeWithoutResult(
+            status ->
+                context
+                    .getBean(IPendingLoginRepository.class)
+                    .save(
+                        new PendingLogin()
+                            .setHashedTransactionId(hash)
+                            .setUserId(7001L)
+                            .setDeviceId("purge-device")
+                            .setMethod("EMAIL")
+                            .setCodeHash("0".repeat(64))
+                            .setExpires(expires)));
+        return hash;
+    }
+
+    private boolean
+    pendingLoginExists(String hash)
+    {
+        return
+            Boolean.TRUE.equals(
+                transaction.execute(
+                    status ->
+                        context
+                            .getBean(IPendingLoginRepository.class)
+                            .findByHashedTransactionId(hash)
+                            .isPresent()));
     }
 
     private boolean

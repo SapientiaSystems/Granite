@@ -63,6 +63,16 @@ class SessionCommandServiceController
     }
 
     @PostMapping(
+        value = "/verify-login-code",
+        produces = MediaType.APPLICATION_JSON_VALUE)
+    public @ResponseBody CompletionStage<LoginReply>
+    verifyLoginCode(@RequestBody VerifyLoginCodeRequest request)
+    {
+        logger.info("delegating verifyLoginCode to implementation service");
+        return implementation.verifyLoginCode(request);
+    }
+
+    @PostMapping(
         value = "/logout",
         produces = MediaType.APPLICATION_JSON_VALUE)
     public @ResponseBody CompletionStage<LogoutReply>

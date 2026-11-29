@@ -30,6 +30,14 @@ class DomainConfiguration
     {
         return new OktaLoginTransactionRepository(unitOfWork);
     }
+
+    @Bean
+    @RequestScoped
+    public IPendingLoginRepository
+    pendingLoginRepository(IUnitOfWork unitOfWork)
+    {
+        return new PendingLoginRepository(unitOfWork);
+    }
 }
 
 //////////////////////////////////////////////////////////////////////////////

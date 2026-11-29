@@ -27,6 +27,7 @@ import granite.session.service.requestreply.ResolveSessionReply;
 import granite.session.service.requestreply.ResolveSessionRequest;
 import granite.session.service.requestreply.StartOktaLoginReply;
 import granite.session.service.requestreply.StartOktaLoginRequest;
+import granite.session.service.requestreply.VerifyLoginCodeRequest;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
@@ -83,6 +84,20 @@ class ConcurrencyRetryingSessionCommandService
                 () -> delegate.completeOktaLogin(request),
                 e ->
                     new CompleteOktaLoginReply(request)
+                        .setSuccess(false)
+                        .setFailureMessage(UNABLE_TO_LOG_IN),
+                request != null ? request.getRequestId() : null);
+    }
+
+    @Override
+    public CompletionStage<LoginReply>
+    verifyLoginCode(VerifyLoginCodeRequest request)
+    {
+        return
+            retryOnce(
+                () -> delegate.verifyLoginCode(request),
+                e ->
+                    new LoginReply(request)
                         .setSuccess(false)
                         .setFailureMessage(UNABLE_TO_LOG_IN),
                 request != null ? request.getRequestId() : null);

@@ -75,7 +75,7 @@ class GatewayPublicInputTest
     loginInputsArePublicOnBothHosts()
     {
         for (String host : HOSTS)
-            for (String command : List.of("Login","StartOktaLogin","CompleteOktaLogin"))
+            for (String command : List.of("Login","StartOktaLogin","CompleteOktaLogin","VerifyLoginCode"))
                 assertPublic(host + "/handle-session-input",input("Session.New",command,"LoginView"));
     }
 

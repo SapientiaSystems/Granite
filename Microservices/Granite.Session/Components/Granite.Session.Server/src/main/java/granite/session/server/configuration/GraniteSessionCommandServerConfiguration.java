@@ -8,6 +8,7 @@ import granite.client.client.requestreply.ClientCommandServiceClient;
 import granite.client.client.requestreply.IClientCommandServiceClient;
 import granite.foundation.core.security.ApplicationRolesManager;
 import granite.foundation.core.security.GraniteAuthorities;
+import granite.foundation.core.security.TwoFactorSettings;
 import granite.session.server.application.ApplicationLoginGate;
 import granite.session.server.application.CatalogRoleLoginGate;
 import granite.session.server.application.ClientTokenIssuer;
@@ -35,6 +36,7 @@ import granite.session.server.application.RequiredAuthoritiesLoginGate;
 import granite.session.server.application.ServiceClientRegistration;
 import granite.session.server.application.ServiceTokenIssuer;
 import granite.session.server.application.ServiceTokenProvider;
+import granite.session.server.application.TwoFactorLoginSettings;
 import granite.session.server.platform.CommandPlatformConfiguration;
 import granite.session.server.platform.JwtKeyLoader;
 import granite.session.server.platform.OktaKeyLoader;
@@ -42,6 +44,7 @@ import granite.session.server.platform.OutboxEventSessionEventSender;
 import granite.session.server.platform.ServiceTokenClientRequestFilter;
 import granite.session.server.platform.SessionPurgeJob;
 import granite.session.server.domain.IOktaLoginTransactionRepository;
+import granite.session.server.domain.IPendingLoginRepository;
 import granite.session.server.domain.ISessionRepository;
 import granite.session.server.domain.Session;
 import strata.foundation.spring.inject.RequestScoped;
@@ -54,6 +57,7 @@ import granite.user.client.requestreply.UserCommandServiceClient;
 import granite.user.client.requestreply.UserQueryServiceClient;
 import jakarta.ws.rs.client.ClientBuilder;
 import org.apache.logging.log4j.LogManager;
+import org.springframework.beans.factory.InitializingBean;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.context.properties.bind.Bindable;
 import org.springframework.boot.context.properties.bind.Binder;
@@ -66,6 +70,10 @@ import org.springframework.core.env.Environment;
 import org.springframework.core.env.Profiles;
 import org.springframework.core.io.ResourceLoader;
 import strata.outbox.core.repository.IOutboxEventRepository;
+import strata.outbox.core.sender.OutboxEventEmailMessageSender;
+import strata.outbox.core.sender.OutboxEventTextMessageSender;
+import strata.server.core.notification.IEmailMessageSender;
+import strata.server.core.notification.ITextMessageSender;
 
 import java.security.KeyPair;
 import java.security.interfaces.RSAPrivateKey;
@@ -89,6 +97,53 @@ class GraniteSessionCommandServerConfiguration
     sessionEventSender(IOutboxEventRepository repository)
     {
         return new OutboxEventSessionEventSender(repository);
+    }
+
+    @Bean
+    @RequestScoped
+    public IEmailMessageSender
+    loginCodeEmailSender(IOutboxEventRepository repository)
+    {
+        return new OutboxEventEmailMessageSender(repository);
+    }
+
+    @Bean
+    @RequestScoped
+    public ITextMessageSender
+    loginCodeTextSender(IOutboxEventRepository repository)
+    {
+        return new OutboxEventTextMessageSender(repository);
+    }
+
+    @Bean
+    @SingletonScoped
+    public TwoFactorSettings
+    twoFactorSettings(Environment environment)
+    {
+        return TwoFactorSettings.from(environment);
+    }
+
+    @Bean
+    @SingletonScoped
+    public TwoFactorLoginSettings
+    twoFactorLoginSettings(Environment environment)
+    {
+        return TwoFactorLoginSettings.from(environment);
+    }
+
+    @Bean
+    @SingletonScoped
+    public InitializingBean
+    twoFactorStartupLog(TwoFactorSettings settings)
+    {
+        return
+            () ->
+                LogManager
+                    .getLogger(getClass())
+                    .info(
+                        "two-factor authentication: {} (exempt users {})",
+                        settings.isEnabled() ? "enabled" : "disabled",
+                        settings.getExemptUsers());
     }
 
     @Bean
@@ -210,6 +265,7 @@ class GraniteSessionCommandServerConfiguration
     sessionPurgeJob(
         ObjectProvider<ISessionRepository>              repositories,
         ObjectProvider<IOktaLoginTransactionRepository> transactionRepositories,
+        ObjectProvider<IPendingLoginRepository>         pendingLoginRepositories,
         ObjectProvider<ISpringUnitOfWorkManager>        unitOfWorkManagers,
         Clock                                           clock,
         Environment                                     environment)
@@ -218,6 +274,7 @@ class GraniteSessionCommandServerConfiguration
             new SessionPurgeJob(
                 repositories,
                 transactionRepositories,
+                pendingLoginRepositories,
                 unitOfWorkManagers,
                 clock,
                 Duration.parse(environment.getProperty("granite.session.purge.interval","PT15M")),

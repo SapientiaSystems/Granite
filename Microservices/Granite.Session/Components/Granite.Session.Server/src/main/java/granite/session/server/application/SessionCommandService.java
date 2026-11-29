@@ -5,11 +5,15 @@
 package granite.session.server.application;
 
 import granite.foundation.core.security.ApplicationRolesManager;
+import granite.foundation.core.security.InvalidTwoFactorContactException;
+import granite.foundation.core.security.TwoFactorContact;
 import granite.session.server.domain.ISessionEvent;
 import granite.session.server.domain.ISessionEventObserver;
 import granite.session.server.domain.IOktaLoginTransactionRepository;
+import granite.session.server.domain.IPendingLoginRepository;
 import granite.session.server.domain.ISessionRepository;
 import granite.session.server.domain.OktaLoginTransaction;
+import granite.session.server.domain.PendingLogin;
 import granite.session.server.domain.Session;
 import granite.session.server.domain.LoginMethod;
 import granite.session.service.requestreply.SessionClosedReason;
@@ -38,6 +42,7 @@ import granite.session.service.requestreply.ResolveSessionRequest;
 import granite.session.service.requestreply.SessionData;
 import granite.session.service.requestreply.StartOktaLoginReply;
 import granite.session.service.requestreply.StartOktaLoginRequest;
+import granite.session.service.requestreply.VerifyLoginCodeRequest;
 import granite.user.client.requestreply.IUserCommandServiceClient;
 import granite.user.client.requestreply.IUserQueryServiceClient;
 import granite.user.service.requestreply.AuthenticateUserReply;
@@ -118,6 +123,7 @@ class SessionCommandService
     private final ConflictDetector                conflictDetector;
     private final IServiceTokenIssuer             serviceTokenIssuer;
     private final Map<String,OktaIdentity>        exchangedIdentities;
+    private final TwoFactorLogin                  twoFactorLogin;
     private final Logger                          logger;
 
     private static final Duration ACTIVITY_INTERVAL   = Duration.ofMinutes(1);
@@ -128,6 +134,11 @@ class SessionCommandService
     private static final String   PASSWORD_CHANGE_UNAVAILABLE = "password change is not available";
     private static final String   UNABLE_TO_CHANGE_PASSWORD   = "Unable to change password";
     private static final String   OKTA_PROVIDER       = "okta";
+    private static final String   CODE_SENT           = "Security code sent";
+
+    public static final String    TWO_FACTOR_NOT_SET_UP   = "Two-factor authentication is not set up for this account";
+    public static final String    CODE_EXPIRED_OR_INVALID = "code expired or invalid";
+    public static final String    INCORRECT_CODE          = "incorrect code";
 
     public static final Duration  DELEGATED_TOKEN_LIFETIME = Duration.ofMinutes(5);
 
@@ -208,7 +219,6 @@ class SessionCommandService
             serviceTokenIssuer);
     }
 
-    @Inject
     public
     SessionCommandService(
         ISessionRepository              repository,
@@ -228,6 +238,49 @@ class SessionCommandService
         Clock                           clock,
         ApplicationRolesManager         roles,
         IServiceTokenIssuer             serviceTokenIssuer)
+    {
+        this(
+            repository,
+            transactionRepository,
+            jwtTokenService,
+            refreshTokenService,
+            userCommandServiceClient,
+            userQueryServiceClient,
+            oktaClient,
+            oktaSettings,
+            passwordSettings,
+            loginGate,
+            sender,
+            mapper,
+            maxLifetime,
+            renewalMargin,
+            clock,
+            roles,
+            serviceTokenIssuer,
+            TwoFactorLogin.disabled());
+    }
+
+    @Inject
+    public
+    SessionCommandService(
+        ISessionRepository              repository,
+        IOktaLoginTransactionRepository transactionRepository,
+        IJwtTokenService                jwtTokenService,
+        IRefreshTokenService            refreshTokenService,
+        IUserCommandServiceClient       userCommandServiceClient,
+        IUserQueryServiceClient         userQueryServiceClient,
+        IOktaClient                     oktaClient,
+        OktaSettings                    oktaSettings,
+        PasswordLoginSettings           passwordSettings,
+        IApplicationLoginGate           loginGate,
+        ISessionEventSender             sender,
+        ModelMapper                     mapper,
+        Duration                        maxLifetime,
+        Duration                        renewalMargin,
+        Clock                           clock,
+        ApplicationRolesManager         roles,
+        IServiceTokenIssuer             serviceTokenIssuer,
+        TwoFactorLogin                  twoFactorLogin)
     {
         this.repository              = repository;
         this.transactionRepository    = transactionRepository;
@@ -249,6 +302,7 @@ class SessionCommandService
         this.conflictDetector         = new ConflictDetector();
         this.serviceTokenIssuer       = serviceTokenIssuer;
         this.exchangedIdentities      = new ConcurrentHashMap<>();
+        this.twoFactorLogin           = twoFactorLogin != null ? twoFactorLogin : TwoFactorLogin.disabled();
         this.logger                   = LogManager.getLogger(SessionCommandService.class);
     }
 
@@ -266,6 +320,7 @@ class SessionCommandService
                 .thenApply(this::dispatch)
                 .thenApply(this::assignDefaultRole)
                 .thenApply(this::applyLoginGate)
+                .thenApply(this::requireLoginCode)
                 .thenApply(this::applyLifecycle)
                 .thenApply(this::createSession)
                 .thenApply(this::mintJwt)
@@ -315,6 +370,28 @@ class SessionCommandService
                 .thenApply(this::saveOktaSession)
                 .thenApply(this::buildCompleteOktaReply)
                 .exceptionally(e -> buildCompleteOktaReply(e,request));
+    }
+
+    @Override
+    public CompletionStage<LoginReply>
+    verifyLoginCode(VerifyLoginCodeRequest request)
+    {
+        logger.debug(
+            "verifyLoginCode({})",
+            request != null ? request.getRequestId() : null);
+        return
+            CompletableFuture
+                .supplyAsync(() -> validateVerifyLoginCode(request),new CurrentThreadExecutor())
+                .thenApply(this::consumePendingLogin)
+                .thenApply(this::loadVerifiedUser)
+                .thenApply(this::applyLoginGate)
+                .thenApply(this::applyLifecycle)
+                .thenApply(this::createSession)
+                .thenApply(this::mintJwt)
+                .thenApply(this::linkReplaced)
+                .thenApply(this::save)
+                .thenApply(this::buildReply)
+                .exceptionally(e -> buildVerifyReply(e,request));
     }
 
     @Override
@@ -615,11 +692,68 @@ class SessionCommandService
     }
 
     protected LoginContext
+    requireLoginCode(LoginContext context)
+    {
+        logger.debug("<login> requireLoginCode");
+
+        if (context.getValidatedUserId() == null
+            || context.isUnsupportedKind()
+            || context.getCredentialKind() != CredentialKind.PASSWORD
+            || !twoFactorLogin.isRequiredFor(context.getValidatedUserName()))
+            return context;
+
+        String           transactionId = refreshTokenService.generate();
+        String           code          = twoFactorLogin.generateCode();
+        TwoFactorContact contact;
+        LoginCodeMessage message;
+
+        try
+        {
+            contact = TwoFactorContact.from(context.getValidatedValues());
+            message = twoFactorLogin.prepare(contact,code);
+        }
+        catch (InvalidTwoFactorContactException e)
+        {
+            logger.info("<login> two-factor contact missing or invalid for user: {}",context.getValidatedUserId());
+            return context.setTwoFactorNotSetUp(true);
+        }
+
+        IPendingLoginRepository pendingLogins = twoFactorLogin.getRepository();
+
+        for (PendingLogin previous : pendingLogins.findByUserId(context.getValidatedUserId()))
+            pendingLogins.delete(previous);
+
+        PendingLogin pending =
+            pendingLogins.save(
+                new PendingLogin()
+                    .setHashedTransactionId(refreshTokenService.hash(transactionId))
+                    .setUserId(context.getValidatedUserId())
+                    .setDeviceId(context.getDeviceId())
+                    .setApplication(context.getApplication())
+                    .setMethod(contact.getMethod().name())
+                    .setCodeHash(twoFactorLogin.codeHash(transactionId,code))
+                    .setAttempts(0)
+                    .setExpires(Instant.now(clock).plus(twoFactorLogin.getLoginSettings().getCodeLifetime())));
+
+        twoFactorLogin.send(message);
+        logger.info(
+            "<login> pending login: {} created for user: {} ({})",
+            pending.getPrimaryId(),
+            context.getValidatedUserId(),
+            contact.getMethod());
+        return
+            context
+                .setCodeRequired(true)
+                .setTransactionId(transactionId)
+                .setCodeDestination(contact.getMaskedDestination());
+    }
+
+    protected LoginContext
     applyLifecycle(LoginContext context)
     {
         logger.debug("<login> applyLifecycle");
 
-        if (context.getValidatedUserId() == null || context.isUnsupportedKind())
+        if (!context.isSessionAllowed())
             return context;
 
         return
@@ -632,7 +766,7 @@ class SessionCommandService
     {
         logger.debug("<login> createSession");
 
-        if (context.getValidatedUserId() == null || context.isUnsupportedKind())
+        if (!context.isSessionAllowed())
             return context;
 
         String refreshToken  = refreshTokenService.generate();
@@ -697,6 +831,87 @@ class SessionCommandService
 
         session.notifyCreated();
         return context.setCreated(session);
+    }
+
+    protected VerifyLoginCodeRequest
+    validateVerifyLoginCode(VerifyLoginCodeRequest request)
+    {
+        logger.debug("<verifyLoginCode> validate");
+
+        Objects.requireNonNull(request,"request");
+        return request;
+    }
+
+    protected LoginContext
+    consumePendingLogin(VerifyLoginCodeRequest request)
+    {
+        logger.debug("<verifyLoginCode> consumePendingLogin({})",request.getRequestId());
+
+        IPendingLoginRepository pendingLogins = twoFactorLogin.getRepository();
+
+        if (pendingLogins == null || isBlank(request.getTransactionId()) || isBlank(request.getDeviceId()))
+            return rejectCode(request,null,CODE_EXPIRED_OR_INVALID,false);
+
+        Optional<PendingLogin> found =
+            pendingLogins.findByHashedTransactionId(refreshTokenService.hash(request.getTransactionId()));
+
+        if (found.isEmpty())
+            return rejectCode(request,null,CODE_EXPIRED_OR_INVALID,false);
+
+        PendingLogin pending = found.get();
+
+        if (pending.isExpired(Instant.now(clock)) || !matches(pending.getDeviceId(),request.getDeviceId()))
+        {
+            pendingLogins.delete(pending);
+            return rejectCode(request,pending,CODE_EXPIRED_OR_INVALID,false);
+        }
+
+        if (isBlank(request.getCode()))
+            return rejectCode(request,pending,INCORRECT_CODE,true);
+
+        if (!twoFactorLogin.matches(pending.getCodeHash(),request.getTransactionId(),request.getCode().trim()))
+        {
+            pending.incrementAttempts();
+
+            if (pending.getAttempts() >= twoFactorLogin.getLoginSettings().getMaxAttempts())
+            {
+                logger.info("<verifyLoginCode> attempts exhausted for pending login: {}",pending.getPrimaryId());
+                pendingLogins.delete(pending);
+                return rejectCode(request,pending,CODE_EXPIRED_OR_INVALID,false);
+            }
+
+            pendingLogins.save(pending);
+            return rejectCode(request,pending,INCORRECT_CODE,true);
+        }
+
+        pendingLogins.delete(pending);
+        logger.info("<verifyLoginCode> pending login: {} verified",pending.getPrimaryId());
+        return
+            new LoginContext(loginRequestFor(request,pending))
+                .setValidatedUserId(pending.getUserId());
+    }
+
+    protected LoginContext
+    loadVerifiedUser(LoginContext context)
+    {
+        logger.debug("<verifyLoginCode> loadVerifiedUser");
+
+        if (context.getValidatedUserId() == null)
+            return context;
+
+        UserData user = findUserById(context.getValidatedUserId());
+
+        if (user == null)
+        {
+            logger.info("<verifyLoginCode> user: {} unavailable",context.getValidatedUserId());
+            return context.setValidatedUserId(null);
+        }
+
+        return
+            context
+                .setValidatedUserName(user.getUserName())
+                .setValidatedAuthorities(storedAuthorities(user))
+                .setValidatedValues(user.getValues());
     }
 
     protected StartOktaLoginRequest
@@ -1029,6 +1244,10 @@ class SessionCommandService
             return
                 context
                     .setValidatedUserId(reply.getUser().getUserId())
+                    .setValidatedUserName(
+                        reply.getUser().getUserName() != null
+                            ? reply.getUser().getUserName()
+                            : context.getUserName())
                     .setValidatedAuthorities(reply.getUser().getAuthorities())
                     .setValidatedValues(reply.getUser().getValues());
 
@@ -1096,6 +1315,36 @@ class SessionCommandService
                     .setFailureMessage(PASSWORD_LOGIN_UNAVAILABLE);
         }
 
+        if (context.getCodeFailure() != null)
+        {
+            logger.info("<login> security code refused");
+            return
+                new LoginReply(context.getRequest())
+                    .setSuccess(false)
+                    .setCodeRequired(context.isCodeRequired())
+                    .setFailureMessage(context.getCodeFailure());
+        }
+
+        if (context.isTwoFactorNotSetUp())
+        {
+            return
+                new LoginReply(context.getRequest())
+                    .setSuccess(false)
+                    .setFailureMessage(TWO_FACTOR_NOT_SET_UP);
+        }
+
+        if (context.isCodeRequired())
+        {
+            logger.info("<login> security code required");
+            return
+                new LoginReply(context.getRequest())
+                    .setSuccess(true)
+                    .setSuccessMessage(CODE_SENT)
+                    .setCodeRequired(true)
+                    .setTransactionId(context.getTransactionId())
+                    .setCodeDestination(context.getCodeDestination());
+        }
+
         if (context.getValidatedUserId() == null || context.getCreated() == null)
         {
             logger.info("<login> invalid credentials");
@@ -1117,6 +1366,43 @@ class SessionCommandService
                 .setAccessToken(session.getAccessToken())
                 .setRefreshToken(context.getRefreshToken())
                 .setSessionHandle(context.getSessionHandle());
+    }
+
+    private LoginReply
+    buildVerifyReply(Throwable e,VerifyLoginCodeRequest request)
+    {
+        if (conflictDetector.isConflict(e))
+            throw new CompletionException(e);
+
+        logger.info("<verifyLoginCode> exception reply: {}",rootCauseName(e));
+        return
+            new LoginReply(request)
+                .setSuccess(false)
+                .setFailureMessage("Unable to log in");
+    }
+
+    private LoginContext
+    rejectCode(VerifyLoginCodeRequest request,PendingLogin pending,String failure,boolean codeRequired)
+    {
+        return
+            new LoginContext(loginRequestFor(request,pending))
+                .setCodeFailure(failure)
+                .setCodeRequired(codeRequired);
+    }
+
+    private LoginRequest
+    loginRequestFor(VerifyLoginCodeRequest request,PendingLogin pending)
+    {
+        LoginRequest login =
+            new LoginRequest()
+                .setCredentialKind(CredentialKind.PASSWORD)
+                .setDeviceId(request.getDeviceId())
+                .setApplication(pending != null ? pending.getApplication() : null);
+
+        if (request.getRequestId() != null)
+            login.setRequestId(request.getRequestId());
+
+        return login;
     }
 
     private LoginReply

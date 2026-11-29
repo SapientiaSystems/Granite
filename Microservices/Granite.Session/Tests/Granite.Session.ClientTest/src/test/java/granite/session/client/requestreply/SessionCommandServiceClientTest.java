@@ -53,6 +53,14 @@ class SessionCommandServiceClientTest
     @Override
     @Test
     public void
+    testVerifyLoginCodeWithUnknownTransactionFails()
+    {
+        super.testVerifyLoginCodeWithUnknownTransactionFails();
+    }
+
+    @Override
+    @Test
+    public void
     testLogout()
     {
         super.testLogout();

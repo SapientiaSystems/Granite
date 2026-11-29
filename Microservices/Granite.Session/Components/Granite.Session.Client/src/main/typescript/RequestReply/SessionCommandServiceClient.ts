@@ -11,6 +11,7 @@ import {
     StartOktaLoginRequest,
     CompleteOktaLoginReply,
     CompleteOktaLoginRequest,
+    VerifyLoginCodeRequest,
     LogoutReply,
     LogoutRequest,
     LogoutAllForUserReply,
@@ -76,6 +77,14 @@ class SessionCommandServiceClient
         console.log("SessionCommandServiceClient.completeOktaLogin");
         return this.doPost<CompleteOktaLoginReply,CompleteOktaLoginRequest>(
             "complete-okta-login",
+            this.initializeRequest(request));
+    }
+
+    verifyLoginCode(request: VerifyLoginCodeRequest): ICompletionStage<LoginReply>
+    {
+        console.log("SessionCommandServiceClient.verifyLoginCode");
+        return this.doPost<LoginReply,VerifyLoginCodeRequest>(
+            "verify-login-code",
             this.initializeRequest(request));
     }
 

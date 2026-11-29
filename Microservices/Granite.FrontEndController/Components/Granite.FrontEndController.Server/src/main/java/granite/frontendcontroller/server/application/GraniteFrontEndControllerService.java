@@ -17,6 +17,7 @@ import granite.frontendcontroller.server.control.preference.InitializePreference
 import granite.frontendcontroller.server.control.preference.SavePreferencesView;
 import granite.frontendcontroller.server.control.session.ChangePasswordView;
 import granite.frontendcontroller.server.control.session.CompleteOktaLoginView;
+import granite.frontendcontroller.server.control.session.VerifyLoginCodeView;
 import granite.frontendcontroller.server.control.session.LoginMethodsView;
 import granite.frontendcontroller.server.control.session.LoginView;
 import granite.frontendcontroller.server.control.session.LogoutView;
@@ -268,6 +269,7 @@ class GraniteFrontEndControllerService
                 "Session.New->Login->LoginView",new LoginView(sessionCommandClient,requestContext,settings,cookies),
                 "Session.New->StartOktaLogin->LoginView",new StartOktaLoginView(sessionCommandClient,requestContext,settings,cookies),
                 "Session.New->CompleteOktaLogin->LoginView",new CompleteOktaLoginView(sessionCommandClient,requestContext,settings,cookies),
+                "Session.New->VerifyLoginCode->LoginView",new VerifyLoginCodeView(sessionCommandClient,requestContext,settings,cookies),
                 "Session.Current->Logout->LoginView",new LogoutView(sessionCommandClient,requestContext,cookies),
                 "Session.Current->ChangePassword->ChangePasswordView",new ChangePasswordView(sessionCommandClient,requestContext,settings));
         sessionOutputActions =

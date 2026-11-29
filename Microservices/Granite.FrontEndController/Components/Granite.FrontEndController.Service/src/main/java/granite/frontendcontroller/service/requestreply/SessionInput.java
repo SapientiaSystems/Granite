@@ -31,6 +31,9 @@ class SessionInput
     @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     private String newPassword;
 
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
+    private String loginCode;
+
     public
     SessionInput()
     {
@@ -43,6 +46,7 @@ class SessionInput
         application = null;
         currentPassword = null;
         newPassword = null;
+        loginCode = null;
     }
 
     @Override
@@ -91,6 +95,13 @@ class SessionInput
     setReturnTo(String value)
     {
         returnTo = value;
+        return this;
+    }
+
+    public SessionInput
+    setLoginCode(String value)
+    {
+        loginCode = value;
         return this;
     }
 
@@ -152,6 +163,9 @@ class SessionInput
 
     public String
     getNewPassword() { return newPassword; }
+
+    public String
+    getLoginCode() { return loginCode; }
 
     @Override
     public String

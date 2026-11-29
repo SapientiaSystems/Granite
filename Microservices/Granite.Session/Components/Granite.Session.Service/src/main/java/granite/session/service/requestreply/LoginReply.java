@@ -18,6 +18,9 @@ class LoginReply
     private String accessToken;
     private String refreshToken;
     private String sessionHandle;
+    private boolean codeRequired;
+    private String transactionId;
+    private String codeDestination;
 
     public
     LoginReply()
@@ -27,6 +30,9 @@ class LoginReply
         accessToken = null;
         refreshToken = null;
         sessionHandle = null;
+        codeRequired = false;
+        transactionId = null;
+        codeDestination = null;
     }
 
     public
@@ -37,6 +43,22 @@ class LoginReply
         accessToken = null;
         refreshToken = null;
         sessionHandle = null;
+        codeRequired = false;
+        transactionId = null;
+        codeDestination = null;
+    }
+
+    public
+    LoginReply(VerifyLoginCodeRequest originatingRequest)
+    {
+        super(originatingRequest);
+        sessionData = null;
+        accessToken = null;
+        refreshToken = null;
+        sessionHandle = null;
+        codeRequired = false;
+        transactionId = null;
+        codeDestination = null;
     }
 
     @Override
@@ -127,6 +149,47 @@ class LoginReply
 
     public String
     getSessionHandle() { return sessionHandle; }
+
+    public LoginReply
+    setCodeRequired(boolean codeRequired)
+    {
+        this.codeRequired = codeRequired;
+        return this;
+    }
+
+    public boolean
+    isCodeRequired() { return codeRequired; }
+
+    public LoginReply
+    setTransactionId(String transactionId)
+    {
+        this.transactionId = transactionId;
+        return this;
+    }
+
+    public String
+    getTransactionId() { return transactionId; }
+
+    public LoginReply
+    setCodeDestination(String codeDestination)
+    {
+        this.codeDestination = codeDestination;
+        return this;
+    }
+
+    public String
+    getCodeDestination() { return codeDestination; }
+
+    @Override
+    public String
+    toString()
+    {
+        return
+            "LoginReply{replyId=" + getReplyId()
+                + ",success=" + isSuccess()
+                + ",codeRequired=" + codeRequired
+                + "}";
+    }
 }
 
 //////////////////////////////////////////////////////////////////////////////

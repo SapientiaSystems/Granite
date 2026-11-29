@@ -21,6 +21,7 @@ import granite.outbox.server.client.KafkaAvroClientEventSender;
 import granite.client.service.event.ClientEvent;
 import granite.user.service.event.UserEvent;
 import granite.outbox.server.configuration.GraniteOutboxSecurityConfiguration;
+import granite.outbox.server.notification.NotificationReceivers;
 import granite.outbox.server.user.KafkaAvroUserEventSender;
 import granite.outbox.server.user.UserEventOutboxEventReceiver;
 import org.springframework.context.annotation.Bean;
@@ -35,10 +36,12 @@ import strata.foundation.kafka.event.IKafkaConfigurationProvider;
 import strata.foundation.kafka.event.KafkaConfigurationProvider;
 import strata.foundation.spring.inject.SingletonScoped;
 import strata.foundation.spring.inject.SpringConfigurationProvider;
+import strata.outbox.core.receiver.IOutboxEventReceiver;
 import strata.outbox.core.receiver.IOutboxEventReceiverMapProvider;
 import strata.outbox.server.configuration.StrataPollingOutboxServerConfiguration;
 import strata.server.spring.health.HealthCheckConfiguration;
 
+import java.util.LinkedHashMap;
 import java.util.Map;
 
 @Configuration
@@ -56,9 +59,7 @@ class HostConfiguration
     {
         IKafkaConfigurationProvider provider =
             new KafkaConfigurationProvider(configuration);
-
-        return
-            () ->
+        Map<String,IOutboxEventReceiver> receivers = new LinkedHashMap<>(
                 Map.of(
                     UserEvent
                         .class
@@ -101,7 +102,10 @@ class HostConfiguration
                     new ClientEventOutboxEventReceiver(
                         new KafkaAvroClientEventSender(
                             provider,
-                            "granite.clientevent.avro")));
+                            "granite.clientevent.avro"))));
+
+        receivers.putAll(new NotificationReceivers(configuration).get());
+        return () -> receivers;
     }
 
     @Bean

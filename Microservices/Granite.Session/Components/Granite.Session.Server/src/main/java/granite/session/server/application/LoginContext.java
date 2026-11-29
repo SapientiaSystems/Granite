@@ -28,6 +28,12 @@ class LoginContext
     private LoginLifecycle     lifecycle;
     private boolean            invalidApplication;
     private boolean            passwordUnavailable;
+    private String             validatedUserName;
+    private boolean            codeRequired;
+    private String             transactionId;
+    private String             codeDestination;
+    private boolean            twoFactorNotSetUp;
+    private String             codeFailure;
 
     public
     LoginContext(LoginRequest req)
@@ -44,6 +50,12 @@ class LoginContext
         lifecycle            = null;
         invalidApplication   = false;
         passwordUnavailable  = false;
+        validatedUserName    = null;
+        codeRequired         = false;
+        transactionId        = null;
+        codeDestination      = null;
+        twoFactorNotSetUp    = false;
+        codeFailure          = null;
     }
 
     public LoginContext
@@ -64,6 +76,48 @@ class LoginContext
     setValidatedValues(Map<String,Object> values)
     {
         validatedValues = values != null ? values : new LinkedHashMap<>();
+        return this;
+    }
+
+    public LoginContext
+    setValidatedUserName(String value)
+    {
+        validatedUserName = value;
+        return this;
+    }
+
+    public LoginContext
+    setCodeRequired(boolean value)
+    {
+        codeRequired = value;
+        return this;
+    }
+
+    public LoginContext
+    setTransactionId(String value)
+    {
+        transactionId = value;
+        return this;
+    }
+
+    public LoginContext
+    setCodeDestination(String value)
+    {
+        codeDestination = value;
+        return this;
+    }
+
+    public LoginContext
+    setTwoFactorNotSetUp(boolean value)
+    {
+        twoFactorNotSetUp = value;
+        return this;
+    }
+
+    public LoginContext
+    setCodeFailure(String value)
+    {
+        codeFailure = value;
         return this;
     }
 
@@ -178,6 +232,35 @@ class LoginContext
 
     public LoginLifecycle
     getLifecycle() { return lifecycle; }
+
+    public String
+    getValidatedUserName() { return validatedUserName; }
+
+    public boolean
+    isCodeRequired() { return codeRequired; }
+
+    public String
+    getTransactionId() { return transactionId; }
+
+    public String
+    getCodeDestination() { return codeDestination; }
+
+    public boolean
+    isTwoFactorNotSetUp() { return twoFactorNotSetUp; }
+
+    public String
+    getCodeFailure() { return codeFailure; }
+
+    public boolean
+    isSessionAllowed()
+    {
+        return
+            validatedUserId != null
+                && !unsupportedKind
+                && !codeRequired
+                && !twoFactorNotSetUp
+                && codeFailure == null;
+    }
 }
 
 //////////////////////////////////////////////////////////////////////////////

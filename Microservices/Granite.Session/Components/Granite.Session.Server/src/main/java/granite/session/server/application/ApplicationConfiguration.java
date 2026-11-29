@@ -5,7 +5,9 @@
 package granite.session.server.application;
 
 import granite.foundation.core.security.ApplicationRolesManager;
+import granite.foundation.core.security.TwoFactorSettings;
 import granite.session.server.domain.IOktaLoginTransactionRepository;
+import granite.session.server.domain.IPendingLoginRepository;
 import granite.session.server.domain.ISessionRepository;
 import granite.session.service.event.ISessionEventSender;
 import granite.user.client.requestreply.IUserCommandServiceClient;
@@ -16,6 +18,8 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.transaction.annotation.EnableTransactionManagement;
 import strata.foundation.spring.inject.RequestScoped;
+import strata.server.core.notification.IEmailMessageSender;
+import strata.server.core.notification.ITextMessageSender;
 
 import java.time.Clock;
 import java.time.Duration;
@@ -45,7 +49,12 @@ class ApplicationConfiguration
         @Value("${granite.session.token.renewal-margin:PT2M}") String renewalMargin,
         Clock                           clock,
         ApplicationRolesManager         roles,
-        IServiceTokenIssuer             serviceTokenIssuer)
+        IServiceTokenIssuer             serviceTokenIssuer,
+        IPendingLoginRepository         pendingLoginRepository,
+        TwoFactorSettings               twoFactorSettings,
+        TwoFactorLoginSettings          twoFactorLoginSettings,
+        IEmailMessageSender             loginCodeEmailSender,
+        ITextMessageSender              loginCodeTextSender)
     {
         return
             new SessionCommandService(
@@ -65,7 +74,13 @@ class ApplicationConfiguration
                 Duration.parse(renewalMargin),
                 clock,
                 roles,
-                serviceTokenIssuer);
+                serviceTokenIssuer,
+                new TwoFactorLogin(
+                    pendingLoginRepository,
+                    twoFactorSettings,
+                    twoFactorLoginSettings,
+                    loginCodeEmailSender,
+                    loginCodeTextSender));
     }
 
     @Bean

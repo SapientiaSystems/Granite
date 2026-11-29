@@ -89,7 +89,8 @@ class SessionSecurityFilterChainTest
     {
         for (String path : List.of(
                 "/session-command-service/start-okta-login",
-                "/session-command-service/complete-okta-login"))
+                "/session-command-service/complete-okta-login",
+                "/session-command-service/verify-login-code"))
         {
             MockHttpServletResponse response = new MockHttpServletResponse();
             MockFilterChain         chain    = run("POST",path,null,response);
@@ -108,7 +109,8 @@ class SessionSecurityFilterChainTest
 
         for (String path : List.of(
                 "/session-command-service/start-okta-login",
-                "/session-command-service/complete-okta-login"))
+                "/session-command-service/complete-okta-login",
+                "/session-command-service/verify-login-code"))
         {
             MockHttpServletResponse response = new MockHttpServletResponse();
             MockFilterChain         chain    = run("POST",path,token,response);

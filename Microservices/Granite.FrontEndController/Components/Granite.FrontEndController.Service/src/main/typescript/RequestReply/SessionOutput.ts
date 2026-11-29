@@ -17,6 +17,7 @@ interface SessionOutput
     redirectUrl?:     string | null;
     loggedOut?:       boolean;
     passwordSet?:     boolean;
+    codeDestination?: string | null;
     failureMessages?: Array<string>;
 }
 

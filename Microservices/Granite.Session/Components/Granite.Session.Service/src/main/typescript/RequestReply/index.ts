@@ -9,6 +9,7 @@ export {StartOktaLoginRequest} from "./StartOktaLoginRequest";
 export {StartOktaLoginReply} from "./StartOktaLoginReply";
 export {CompleteOktaLoginRequest} from "./CompleteOktaLoginRequest";
 export {CompleteOktaLoginReply} from "./CompleteOktaLoginReply";
+export {VerifyLoginCodeRequest} from "./VerifyLoginCodeRequest";
 export {LogoutRequest} from "./LogoutRequest";
 export {LogoutReply} from "./LogoutReply";
 export {LogoutAllForUserRequest} from "./LogoutAllForUserRequest";
