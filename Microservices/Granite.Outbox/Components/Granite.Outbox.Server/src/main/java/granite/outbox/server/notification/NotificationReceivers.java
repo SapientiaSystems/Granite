@@ -48,7 +48,8 @@ class NotificationReceivers
             receivers.put(
                 IEmailMessage.class.getSimpleName(),
                 new EmailMessageOutboxEventReceiver(
-                    new JavaMailMessageSender(new SecureEmailConfigurationProvider(configuration))));
+                    new JavaMailMessageSender(
+                        new SecureEmailConfigurationProvider(new MailConfiguration(configuration)))));
 
         if (isTextEnabled())
             receivers.put(
