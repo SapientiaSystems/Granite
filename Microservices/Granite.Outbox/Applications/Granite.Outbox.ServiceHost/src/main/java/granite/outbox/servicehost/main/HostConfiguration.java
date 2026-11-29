@@ -38,6 +38,7 @@ import strata.foundation.kafka.event.IKafkaConfigurationProvider;
 import strata.foundation.kafka.event.KafkaConfigurationProvider;
 import strata.foundation.spring.inject.SingletonScoped;
 import strata.foundation.spring.inject.SpringConfigurationProvider;
+import strata.foundation.spring.inject.ScopeConfiguration;
 import strata.foundation.spring.inject.SpringInjector;
 import strata.outbox.core.receiver.IOutboxEventReceiver;
 import strata.outbox.core.receiver.IOutboxEventReceiverMapProvider;
@@ -50,7 +51,7 @@ import java.util.Map;
 @Configuration
 @EnableTransactionManagement
 @EnableAsync
-@Import({HealthCheckConfiguration.class,GraniteOutboxSecurityConfiguration.class})
+@Import({HealthCheckConfiguration.class,GraniteOutboxSecurityConfiguration.class,ScopeConfiguration.class})
 public
 class HostConfiguration
     extends StrataPollingOutboxServerConfiguration
