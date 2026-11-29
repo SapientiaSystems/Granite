@@ -478,9 +478,10 @@ if (( agent_status != 0 )); then exit "$agent_status"; fi
 # Deploy Claude API key for the virtual assistant (never generated or logged)
 # =============================================================================
 say "Checking Claude API key..." "$CYAN"
-if [[ -n "${ANTHROPIC_API_KEY//[[:space:]]/}" ]]; then
+claude_api_key="${ANTHROPIC_API_KEY:-}"
+if [[ -n "${claude_api_key//[[:space:]]/}" ]]; then
     claude_tmp_dir="$(umask 077 && mktemp -d)"
-    printf '%s' "$ANTHROPIC_API_KEY" > "$claude_tmp_dir/ANTHROPIC_API_KEY"
+    printf '%s' "$claude_api_key" > "$claude_tmp_dir/ANTHROPIC_API_KEY"
     claude_status=0
     kubectl create secret generic granite-agent-claude-api \
         --namespace="$NAMESPACE" \

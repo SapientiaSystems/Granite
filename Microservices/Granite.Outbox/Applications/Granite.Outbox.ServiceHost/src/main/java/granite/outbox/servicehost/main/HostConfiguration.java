@@ -24,6 +24,7 @@ import granite.outbox.server.configuration.GraniteOutboxSecurityConfiguration;
 import granite.outbox.server.notification.NotificationReceivers;
 import granite.outbox.server.user.KafkaAvroUserEventSender;
 import granite.outbox.server.user.UserEventOutboxEventReceiver;
+import org.springframework.context.ApplicationContext;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
@@ -32,10 +33,12 @@ import org.springframework.scheduling.annotation.EnableAsync;
 import org.springframework.transaction.annotation.EnableTransactionManagement;
 import org.springframework.web.filter.CommonsRequestLoggingFilter;
 import strata.foundation.core.configuration.IConfiguration;
+import strata.foundation.core.inject.IInjector;
 import strata.foundation.kafka.event.IKafkaConfigurationProvider;
 import strata.foundation.kafka.event.KafkaConfigurationProvider;
 import strata.foundation.spring.inject.SingletonScoped;
 import strata.foundation.spring.inject.SpringConfigurationProvider;
+import strata.foundation.spring.inject.SpringInjector;
 import strata.outbox.core.receiver.IOutboxEventReceiver;
 import strata.outbox.core.receiver.IOutboxEventReceiverMapProvider;
 import strata.outbox.server.configuration.StrataPollingOutboxServerConfiguration;
@@ -106,6 +109,14 @@ class HostConfiguration
 
         receivers.putAll(new NotificationReceivers(configuration).get());
         return () -> receivers;
+    }
+
+    @Bean
+    @SingletonScoped
+    public IInjector
+    injector(ApplicationContext context)
+    {
+        return new SpringInjector(context);
     }
 
     @Bean
