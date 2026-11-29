@@ -22,6 +22,7 @@ import granite.client.service.event.ClientEvent;
 import granite.user.service.event.UserEvent;
 import granite.outbox.server.configuration.GraniteOutboxSecurityConfiguration;
 import granite.outbox.server.notification.NotificationReceivers;
+import granite.outbox.server.polling.GranitePollingConfiguration;
 import granite.outbox.server.user.KafkaAvroUserEventSender;
 import granite.outbox.server.user.UserEventOutboxEventReceiver;
 import org.springframework.context.ApplicationContext;
@@ -51,7 +52,11 @@ import java.util.Map;
 @Configuration
 @EnableTransactionManagement
 @EnableAsync
-@Import({HealthCheckConfiguration.class,GraniteOutboxSecurityConfiguration.class,ScopeConfiguration.class})
+@Import({
+    HealthCheckConfiguration.class,
+    GraniteOutboxSecurityConfiguration.class,
+    ScopeConfiguration.class,
+    GranitePollingConfiguration.class})
 public
 class HostConfiguration
     extends StrataPollingOutboxServerConfiguration
