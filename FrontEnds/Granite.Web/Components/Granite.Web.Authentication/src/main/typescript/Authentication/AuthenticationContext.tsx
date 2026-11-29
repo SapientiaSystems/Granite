@@ -5,12 +5,13 @@
 import { createContext, useContext }            from "react";
 import type { FetchFunction }                        from "../Http/CsrfFetch";
 import type { IAuthenticationState }            from "./IAuthenticationState";
-import type { IChangePasswordResult, ILoginMethods } from "./ISessionService";
+import type { IChangePasswordResult, ILoginMethods, ILoginStep } from "./ISessionService";
 
 export interface IAuthenticationContext
 {
     state:                  IAuthenticationState;
-    login:                  (userName: string,password: string) => Promise<void>;
+    login:                  (userName: string,password: string) => Promise<ILoginStep>;
+    verifyLoginCode:        (code: string) => Promise<ILoginStep>;
     startOktaLogin:         (returnTo: string) => Promise<void>;
     completeOktaLogin:      (code: string,state: string) => Promise<string>;
     logout:                 () => Promise<boolean>;

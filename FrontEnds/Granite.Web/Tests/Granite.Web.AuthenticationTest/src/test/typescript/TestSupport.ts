@@ -135,6 +135,7 @@ export const KEYS =
     login:    "Session.New->Login->LoginView",
     start:    "Session.New->StartOktaLogin->LoginView",
     complete: "Session.New->CompleteOktaLogin->LoginView",
+    verify:   "Session.New->VerifyLoginCode->LoginView",
     current:  "Session.Current->SessionView",
     logout:   "Session.Current->Logout->LoginView",
     change:   "Session.Current->ChangePassword->ChangePasswordView",
@@ -175,6 +176,22 @@ export async function flush(): Promise<void>
 }
 
 //////////////////////////////////////////////////////////////////////////////
+
+export function codeRequiredOutput(codeDestination: string | null,message?: string): FrontEndOutput
+{
+    return {
+        userId: null, source: "Session.New", destination: "LoginView", command: null,
+        status: "CODE_REQUIRED", codeDestination, failureMessages: message === undefined ? [] : [message],
+    } as FrontEndOutput;
+}
+
+export function refusedOutput(message: string): FrontEndOutput
+{
+    return {
+        userId: null, source: "Session.New", destination: "LoginView", command: null,
+        status: "UNAUTHENTICATED", failureMessages: [message],
+    } as FrontEndOutput;
+}
 
 export function changePasswordOutput(changed: boolean,message?: string): FrontEndOutput
 {

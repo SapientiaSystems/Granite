@@ -17,6 +17,7 @@ const CURRENT_SOURCE:      string = "Session.Current";
 const LOGIN_DESTINATION:   string = "LoginView";
 const SESSION_DESTINATION: string = "SessionView";
 const AUTHENTICATED:       string = "AUTHENTICATED";
+const CODE_REQUIRED:       string = "CODE_REQUIRED";
 const CHANGED:             string = "CHANGED";
 const CHANGE_FAILED:       string = "Unable to change password";
 
@@ -54,6 +55,11 @@ export class FrontEndSessionService
     async completeOktaLogin(code: string,state: string): Promise<ISessionStatus>
     {
         return toStatus(await this.send(NEW_SOURCE,"CompleteOktaLogin",LOGIN_DESTINATION,{ code, state }));
+    }
+
+    async verifyLoginCode(code: string): Promise<ISessionStatus>
+    {
+        return toStatus(await this.send(NEW_SOURCE,"VerifyLoginCode",LOGIN_DESTINATION,{ loginCode: code }));
     }
 
     async getCurrent(): Promise<ISessionStatus>
@@ -162,6 +168,9 @@ function toStatus(output: SessionOutput): ISessionStatus
         returnTo:      output.returnTo ?? undefined,
         passwordEnabled: output.passwordEnabled === true,
         passwordSet:     output.passwordSet === true,
+        codeRequired:    output.status === CODE_REQUIRED,
+        codeDestination: output.codeDestination ?? undefined,
+        message:         output.failureMessages?.[0] || undefined,
     };
 }
 

@@ -36,6 +36,7 @@ export function AuthenticationProvider({ children, authentication }: IAuthentica
         useMemo(
             () => ({
                 login:                  (userName: string,password: string) => manager.login(userName,password),
+                verifyLoginCode:        (code: string) => manager.verifyLoginCode(code),
                 startOktaLogin:         (returnTo: string) => manager.startOktaLogin(returnTo),
                 completeOktaLogin:      (code: string,oktaState: string) => manager.completeOktaLogin(code,oktaState),
                 logout:                 () => manager.logout(),

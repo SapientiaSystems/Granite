@@ -16,6 +16,16 @@ export interface ISessionStatus
     returnTo?:        string;
     passwordEnabled?: boolean;
     passwordSet?:     boolean;
+    codeRequired?:    boolean;
+    codeDestination?: string;
+    message?:         string;
+}
+
+export interface ILoginStep
+{
+    codeRequired:     boolean;
+    codeDestination?: string;
+    message?:         string;
 }
 
 export interface ILogoutResult
@@ -38,6 +48,8 @@ export interface ISessionService
     startOktaLogin(returnTo: string): Promise<string | undefined>;
 
     completeOktaLogin(code: string,state: string): Promise<ISessionStatus>;
+
+    verifyLoginCode(code: string): Promise<ISessionStatus>;
 
     getCurrent(): Promise<ISessionStatus>;
 

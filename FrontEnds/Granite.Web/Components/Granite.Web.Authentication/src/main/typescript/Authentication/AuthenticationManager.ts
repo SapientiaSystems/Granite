@@ -4,7 +4,7 @@
 
 import { ANONYMOUS, RESTORING }                           from "./IAuthenticationState";
 import type { IAuthenticationState }                      from "./IAuthenticationState";
-import type { IChangePasswordResult, ILoginMethods, ISessionService, ISessionStatus } from "./ISessionService";
+import type { IChangePasswordResult, ILoginMethods, ILoginStep, ISessionService, ISessionStatus } from "./ISessionService";
 import { UNAUTHENTICATED }                                from "./FrontEndSessionService";
 
 export type AuthenticationListener = (state: IAuthenticationState) => void;
@@ -26,6 +26,7 @@ interface IPrompt
 }
 
 const LOGIN_FAILED:  string = "Login failed";
+const INCORRECT_CODE: string = "incorrect code";
 const LOGOUT_FAILED: string = "Logout failed";
 
 export class AuthenticationManager
@@ -35,6 +36,7 @@ export class AuthenticationManager
     private readonly listeners: Set<AuthenticationListener>;
     private state:              IAuthenticationState;
     private prompt:             IPrompt | undefined;
+    private pendingUserName:    string | undefined;
 
     constructor(service: ISessionService,navigator: INavigator = browserNavigator)
     {
@@ -43,6 +45,7 @@ export class AuthenticationManager
         this.listeners = new Set();
         this.state     = RESTORING;
         this.prompt    = undefined;
+        this.pendingUserName = undefined;
     }
 
     getState(): IAuthenticationState
@@ -78,7 +81,7 @@ export class AuthenticationManager
         }
     }
 
-    async login(userName: string,password: string): Promise<void>
+    async login(userName: string,password: string): Promise<ILoginStep>
     {
         let status: ISessionStatus;
 
@@ -92,8 +95,46 @@ export class AuthenticationManager
             throw error;
         }
 
+        if (status.codeRequired)
+        {
+            this.pendingUserName = userName;
+            this.setState({ ...this.state, error: undefined });
+            return { codeRequired: true, codeDestination: status.codeDestination };
+        }
+
         this.requireAuthenticated(status);
         this.accept(status);
+        return { codeRequired: false };
+    }
+
+    async verifyLoginCode(code: string): Promise<ILoginStep>
+    {
+        let status: ISessionStatus;
+
+        try
+        {
+            status = await this.service.verifyLoginCode(code);
+        }
+        catch (error)
+        {
+            this.recordError(messageOf(error));
+            throw error;
+        }
+
+        if (status.codeRequired)
+        {
+            const message: string = status.message ?? INCORRECT_CODE;
+
+            this.recordError(message);
+            return { codeRequired: true, message };
+        }
+
+        const userName: string | undefined = this.pendingUserName;
+
+        this.pendingUserName = undefined;
+        this.requireAuthenticated(status);
+        this.accept({ ...status, userName: status.userName ?? userName });
+        return { codeRequired: false };
     }
 
     async startOktaLogin(returnTo: string): Promise<void>
@@ -223,8 +264,10 @@ export class AuthenticationManager
         if (status.authenticated)
             return;
 
-        this.recordError(LOGIN_FAILED);
-        throw new Error(LOGIN_FAILED);
+        const message: string = status.message ?? LOGIN_FAILED;
+
+        this.recordError(message);
+        throw new Error(message);
     }
 
     private settle(retry: boolean): void
