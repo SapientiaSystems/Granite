@@ -11,3 +11,9 @@ patches:
       - op: replace
         path: /spec/template/spec/containers/0/env/0/value
         value: host.docker.internal
+      - op: add
+        path: /spec/template/spec/hostAliases
+        value:
+          - ip: 192.168.65.254
+            hostnames:
+              - host.docker.internal
