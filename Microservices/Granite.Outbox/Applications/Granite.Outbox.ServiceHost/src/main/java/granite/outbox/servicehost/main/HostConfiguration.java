@@ -67,42 +67,42 @@ class HostConfiguration
                     new UserEventOutboxEventReceiver(
                         new KafkaAvroUserEventSender(
                             provider,
-                            "granite.userevent.avro")),
+                            topic(configuration,"userevent"))),
                     FeedbackEvent
                         .class
                         .getSimpleName(),
                     new FeedbackEventOutboxEventReceiver(
                         new KafkaAvroFeedbackEventSender(
                             provider,
-                            "granite.feedbackevent.avro")),
+                            topic(configuration,"feedbackevent"))),
                     SurveyEvent
                         .class
                         .getSimpleName(),
                     new SurveyEventOutboxEventReceiver(
                         new KafkaAvroSurveyEventSender(
                             provider,
-                            "granite.surveyevent.avro")),
+                            topic(configuration,"surveyevent"))),
                     ContentEvent
                         .class
                         .getSimpleName(),
                     new ContentEventOutboxEventReceiver(
                         new KafkaAvroContentEventSender(
                             provider,
-                            "granite.contentevent.avro")),
+                            topic(configuration,"contentevent"))),
                     AgentEvent
                         .class
                         .getSimpleName(),
                     new AgentEventOutboxEventReceiver(
                         new KafkaAvroAgentEventSender(
                             provider,
-                            "granite.agentevent.avro")),
+                            topic(configuration,"agentevent"))),
                     ClientEvent
                         .class
                         .getSimpleName(),
                     new ClientEventOutboxEventReceiver(
                         new KafkaAvroClientEventSender(
                             provider,
-                            "granite.clientevent.avro"))));
+                            topic(configuration,"clientevent")))));
 
         receivers.putAll(new NotificationReceivers(configuration).get());
         return () -> receivers;
@@ -128,6 +128,18 @@ class HostConfiguration
         filter.setIncludeHeaders(false);
         filter.setAfterMessagePrefix("REQUEST DATA: ");
         return filter;
+    }
+
+    private String
+    topic(IConfiguration configuration,String name)
+    {
+        String key = "granite.outbox.topics." + name;
+        String topic = configuration.getProperty(key);
+
+        if (topic == null || topic.isBlank())
+            throw new IllegalStateException("missing property " + key);
+
+        return topic;
     }
 }
 
