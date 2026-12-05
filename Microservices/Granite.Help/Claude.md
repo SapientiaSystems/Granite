@@ -61,7 +61,7 @@ Poplar's Markdown under `content/poplar/` on the Help CommandHost classpath is s
 
 ## Properties
 
-- `application.properties`: `server.port` 8101 / 8102, `jakarta.persistence.persistence-unit=help-server-domain`, `spring.jpa.mapping-resources=Feedback.orm.xml,SurveyResponse.orm.xml,ContentDocument.orm.xml,Conversation.orm.xml,OutboxEvent.orm.xml`, `strata.health.base-path=/health`, `springdoc.api-docs.path=/v3/api-docs`, `springdoc.swagger-ui.path=/swagger-ui` (groups Content, Agent, Feedback, Survey).
+- `application.properties`: `server.port` 8101 / 8102, `spring.application.name=granite-help-{commandhost,queryhost}`, `jakarta.persistence.persistence-unit=help-server-domain`, `spring.jpa.mapping-resources=Feedback.orm.xml,SurveyResponse.orm.xml,ContentDocument.orm.xml,Conversation.orm.xml,OutboxEvent.orm.xml`, `strata.health.base-path=/health`, `springdoc.api-docs.path=/v3/api-docs`, `springdoc.swagger-ui.path=/swagger-ui` (groups Content, Agent, Feedback, Survey).
 - `application-<profile>.properties` (Command): the Agent's properties (`granite.agent.claude.*`, `granite.agent.max-steps`, `granite.agent.service-client.*`, the Session host for `issue-delegated-token`) next to the shared JWT and datasource settings.
 
 ## Kubernetes
