@@ -40,7 +40,7 @@ jib {
     }
     container {
         environment = [PROPERTIES_ENCRYPTION_KEY:""+"$System.env.PROPERTIES_ENCRYPTION_KEY"]
-        jvmFlags = ["-Xmx1024m"]
+        jvmFlags = ["-XX:MaxRAMPercentage=75.0"]
         extraClasspath = [".build/libs/Granite.Identity.QueryHost-${version}.jar"]
         mainClass = "granite.identity.queryhost.main.IdentityQueryHost"
         ports = ['8104']

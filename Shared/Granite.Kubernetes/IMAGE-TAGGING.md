@@ -31,7 +31,7 @@ Rules enforced everywhere:
 
 ## 2. Image names
 
-All images live in `ghcr.io/johnliebenau/granite/` (29 repositories):
+All images live in `ghcr.io/johnliebenau/granite/` (33 repositories):
 
 | Kind | Repository | Defined in |
 |---|---|---|

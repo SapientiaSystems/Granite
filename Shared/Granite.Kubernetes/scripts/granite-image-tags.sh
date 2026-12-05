@@ -24,6 +24,10 @@ IMAGES=(
     granite-frontendcontroller-testsuite
     granite-frontendcontroller-userhost
     granite-gateway-servicehost
+    granite-help-commandhost
+    granite-help-queryhost
+    granite-identity-commandhost
+    granite-identity-queryhost
     granite-outbox-servicehost
     granite-session-commandhost
     granite-session-queryhost
