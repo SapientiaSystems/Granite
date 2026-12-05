@@ -3,6 +3,7 @@ kind: Kustomization
 namespace: granite-local
 resources:
   - ../base
+  - granite-db-external.yml
 patches:
   - target:
       kind: Pooler

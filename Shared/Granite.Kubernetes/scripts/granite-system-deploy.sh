@@ -548,32 +548,6 @@ ensure_cnpg_operator() {
     kubectl -n cnpg-system rollout status deployment/cnpg-controller-manager --timeout=300s
 }
 
-ensure_database_tcp_ports() {
-    say "Checking ingress-nginx TCP ports 5432 (primary) and 5433 (replica)..." "$CYAN"
-    local values chart_version
-    values="$(helm get values ingress-nginx -n ingress-nginx -o yaml 2>/dev/null || true)"
-    if [[ "$values" == *"$NAMESPACE/granite-db-rw:5432"* && "$values" == *"$NAMESPACE/granite-db-ro:5432"* ]]; then
-        say "  ingress-nginx already forwards 5432 and 5433." "$GREEN"
-        return
-    fi
-    chart_version="$(helm list -n ingress-nginx --filter '^ingress-nginx$' -o json | sed -n 's/.*"chart":"ingress-nginx-\([^"]*\)".*/\1/p')"
-    if [[ -z "$chart_version" ]]; then
-        say "  ingress-nginx is not a Helm release; TCP ports 5432/5433 not configured." "$YELLOW"
-        return
-    fi
-    helm repo add ingress-nginx https://kubernetes.github.io/ingress-nginx >/dev/null 2>&1 || true
-    helm repo update ingress-nginx >/dev/null
-    helm upgrade ingress-nginx ingress-nginx/ingress-nginx \
-        --namespace ingress-nginx \
-        --version "$chart_version" \
-        --reuse-values \
-        --set "tcp.5432=$NAMESPACE/granite-db-rw:5432" \
-        --set "tcp.5433=$NAMESPACE/granite-db-ro:5432" \
-        --wait \
-        --timeout 5m
-    say "  localhost:5432 -> primary, localhost:5433 -> replica (localhost:5432 needs the host PostgreSQL stopped)." "$GREEN"
-}
-
 if [[ -d "$DATABASE_DIR" ]]; then
     ensure_cnpg_operator
 
@@ -611,9 +585,6 @@ if [[ -d "$DATABASE_DIR" ]]; then
         kubectl -n "$NAMESPACE" rollout status "deployment/$pooler" --timeout=180s
     done
     kubectl -n "$NAMESPACE" delete deployment/granite-pgbouncer service/granite-pgbouncer secret/granite-pgbouncer --ignore-not-found
-    if [[ "$DEPLOY_ENV" == "local" ]]; then
-        ensure_database_tcp_ports
-    fi
 else
     say "Deploying granite-pgbouncer..." "$CYAN"
     pgbouncer_user="${DB_USERNAME:-}"

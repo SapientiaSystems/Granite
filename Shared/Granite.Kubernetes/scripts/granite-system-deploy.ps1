@@ -622,37 +622,6 @@ function Install-CnpgOperator {
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 }
 
-function Set-DatabaseTcpPorts {
-    Write-Host "Checking ingress-nginx TCP ports 5432 (primary) and 5433 (replica)..." -ForegroundColor Cyan
-    $ErrorActionPreference = "Continue"
-    $values = (helm get values ingress-nginx -n ingress-nginx -o yaml 2>$null) -join "`n"
-    $release = (helm list -n ingress-nginx --filter '^ingress-nginx$' -o json 2>$null) -join ""
-    $ErrorActionPreference = "Stop"
-    if ($values.Contains("$Namespace/granite-db-rw:5432") -and $values.Contains("$Namespace/granite-db-ro:5432")) {
-        Write-Host "  ingress-nginx already forwards 5432 and 5433." -ForegroundColor Green
-        return
-    }
-    if ($release -notmatch '"chart":"ingress-nginx-([^"]+)"') {
-        Write-Host "  ingress-nginx is not a Helm release; TCP ports 5432/5433 not configured." -ForegroundColor Yellow
-        return
-    }
-    $chartVersion = $Matches[1]
-    $ErrorActionPreference = "Continue"
-    helm repo add ingress-nginx https://kubernetes.github.io/ingress-nginx 2>$null | Out-Null
-    $ErrorActionPreference = "Stop"
-    helm repo update ingress-nginx | Out-Null
-    helm upgrade ingress-nginx ingress-nginx/ingress-nginx `
-        --namespace ingress-nginx `
-        --version $chartVersion `
-        --reuse-values `
-        --set "tcp.5432=$Namespace/granite-db-rw:5432" `
-        --set "tcp.5433=$Namespace/granite-db-ro:5432" `
-        --wait `
-        --timeout 5m
-    if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-    Write-Host "  localhost:5432 -> primary, localhost:5433 -> replica (localhost:5432 needs the host PostgreSQL stopped)." -ForegroundColor Green
-}
-
 if (Test-Path $DatabaseDir) {
     Install-CnpgOperator
 
@@ -715,9 +684,6 @@ if (Test-Path $DatabaseDir) {
     }
     kubectl -n $Namespace delete deployment/granite-pgbouncer service/granite-pgbouncer secret/granite-pgbouncer --ignore-not-found
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-    if ($DeployEnv -eq "local") {
-        Set-DatabaseTcpPorts
-    }
 }
 else {
     Write-Host "Deploying granite-pgbouncer..." -ForegroundColor Cyan
