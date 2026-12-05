@@ -1,0 +1,15 @@
+//////////////////////////////////////////////////////////////////////////////
+// HostConfiguration.java
+//////////////////////////////////////////////////////////////////////////////
+
+package granite.identity.commandhost.main;
+
+import granite.identity.server.configuration.GraniteIdentityCommandHostConfiguration;
+import org.springframework.context.annotation.Configuration;
+
+@Configuration
+public
+class HostConfiguration
+    extends GraniteIdentityCommandHostConfiguration {}
+
+//////////////////////////////////////////////////////////////////////////////

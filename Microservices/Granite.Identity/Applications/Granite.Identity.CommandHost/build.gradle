@@ -1,0 +1,61 @@
+plugins {
+    id 'java'
+    id "com.google.cloud.tools.jib" version "3.4.2"
+}
+
+sourceSets {
+    main.java.srcDirs = ['src/main/java','.build/generated-java']
+    main.resources.srcDirs = ['src/main/resources','src/main/schema']
+    test.java.srcDirs = ['src/test/java']
+    test.resources.srcDirs = ['src/test/resources']
+}
+
+task sourceJar(type: Jar) {
+    from sourceSets.main.allJava
+}
+
+dependencies {
+    implementation project(":Components:Granite.Identity.Server")
+
+    testImplementation "org.springframework.boot:spring-boot-starter-test:$springboot_version"
+    testImplementation "org.junit.jupiter:junit-jupiter-api:$junit_jupiter_version"
+    testRuntimeOnly "org.junit.jupiter:junit-jupiter-engine:$junit_jupiter_version"
+    testRuntimeOnly "org.junit.platform:junit-platform-launcher:$junit_platform_version"
+}
+
+jib {
+    from {
+        image = "amazoncorretto:23-alpine"
+        auth {
+            username = "$System.env.DOCKER_USER"
+            password = "$System.env.DOCKER_PASSWORD"
+        }
+    }
+    to {
+        image = "ghcr.io/johnliebenau/granite/granite-identity-commandhost"
+        auth {
+            username = "$System.env.REPOSITORY_USER"
+            password = "$System.env.REPOSITORY_PASSWORD"
+        }
+    }
+    container {
+        environment = [PROPERTIES_ENCRYPTION_KEY:""+"$System.env.PROPERTIES_ENCRYPTION_KEY"]
+        jvmFlags = ["-Xmx1024m"]
+        extraClasspath = [".build/libs/Granite.Identity.CommandHost-${version}.jar"]
+        mainClass = "granite.identity.commandhost.main.IdentityCommandHost"
+        ports = ['8103']
+        format = 'OCI'
+    }
+}
+apply from: rootProject.file('../../gradle/granite-image.gradle')
+
+test {
+    useJUnitPlatform()
+    jvmArgs = [
+            '--add-opens=java.base/java.lang=ALL-UNNAMED',
+            '--add-opens=java.base/java.util=ALL-UNNAMED']
+}
+
+tasks.named('build') {
+    finalizedBy('jib')
+}

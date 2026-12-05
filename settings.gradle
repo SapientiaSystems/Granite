@@ -82,6 +82,12 @@ includeBuild('Microservices/Granite.Help') {
     }
 }
 
+includeBuild('Microservices/Granite.Identity') {
+    dependencySubstitution {
+        substitute module('granite.identity:granite-identity-server') using project(':Components:Granite.Identity.Server')
+    }
+}
+
 includeBuild('Shared/Granite.Foundation') {
     dependencySubstitution {
         substitute module('granite.foundation:granite-foundation-core') using project(':Components:Granite.Foundation.Core')
