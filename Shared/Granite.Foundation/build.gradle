@@ -9,6 +9,7 @@ apply from: "${rootDir}/../../gradle/granite-versions.gradle"
 ext {
     spring_security_version = "6.2.1"
     springboot_version = "3.4.1"
+    modelmapper_version = "3.2.0"
 
     junit_jupiter_version = "5.13.3"
     junit_platform_version = "1.13.3"
