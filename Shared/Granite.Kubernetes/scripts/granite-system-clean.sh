@@ -8,8 +8,24 @@ say() { printf '%s%s%s\n' "$2" "$1" "$RESET"; }
 
 # shellcheck source=granite-environment.sh
 source "$SCRIPT_DIR/granite-environment.sh"
-granite_select_environment "${1:-}"
+INCLUDE_DATABASE=false
+ENVIRONMENT_ARG=""
+for arg in "$@"; do
+    case "$arg" in
+        --include-database) INCLUDE_DATABASE=true ;;
+        *)                  ENVIRONMENT_ARG="$arg" ;;
+    esac
+done
+
+granite_select_environment "$ENVIRONMENT_ARG"
 granite_use_kube_context
+
+if kubectl -n "$NAMESPACE" get cluster.postgresql.cnpg.io granite-db >/dev/null 2>&1 && [[ "$INCLUDE_DATABASE" != true ]]; then
+    say "The '$NAMESPACE' namespace holds the granite-db database cluster (all $DEPLOY_ENV data)." "$RED"
+    say "Deleting the namespace would delete it and its volumes. Re-run with --include-database to delete it too," "$YELLOW"
+    say "or redeploy with granite-system-deploy, which keeps the database." "$YELLOW"
+    exit 1
+fi
 
 # =============================================================================
 # Confirm
@@ -19,6 +35,7 @@ say "This will delete ALL resources in the '$NAMESPACE' namespace ($DEPLOY_ENV):
 echo "  - Deployments, Services, HPAs, Ingresses"
 echo "  - Secrets (granite-secrets, granite-tls, granite-ca-key-pair, ghcr-registry, granite-session-jwt, granite-fec-service-client)"
 echo "  - Issuers (namespaced)"
+[[ "$INCLUDE_DATABASE" == true ]] && echo "  - The granite-db database cluster, its Poolers and volumes (all data)"
 echo "  - Namespace"
 echo ""
 

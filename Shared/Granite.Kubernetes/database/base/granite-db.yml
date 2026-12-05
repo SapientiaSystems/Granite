@@ -1,0 +1,77 @@
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: granite-db
+  labels:
+    app: granite-db
+    system: granite-infra
+    role: database
+spec:
+  instances: 2
+  imageName: ghcr.io/cloudnative-pg/postgresql:17.11
+  inheritedMetadata:
+    labels:
+      system: granite-infra
+      role: database
+  postgresql:
+    shared_preload_libraries:
+      - pg_prewarm
+    parameters:
+      max_connections: "250"
+      synchronous_commit: remote_apply
+      hot_standby_feedback: "on"
+      pg_prewarm.autoprewarm: "on"
+      pg_prewarm.autoprewarm_interval: 60s
+      shared_buffers: 256MB
+      effective_cache_size: 384MB
+    synchronous:
+      method: any
+      number: 1
+      dataDurability: preferred
+  storage:
+    size: 1Gi
+  resources:
+    requests:
+      cpu: 250m
+      memory: 512Mi
+    limits:
+      cpu: "1"
+      memory: 512Mi
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Pooler
+metadata:
+  name: granite-db-rw-pooler
+  labels:
+    app: granite-db
+    system: granite-infra
+    role: database-pool
+spec:
+  cluster:
+    name: granite-db
+  instances: 1
+  type: rw
+  pgbouncer:
+    poolMode: transaction
+    parameters:
+      max_client_conn: "1000"
+      default_pool_size: "100"
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Pooler
+metadata:
+  name: granite-db-ro-pooler
+  labels:
+    app: granite-db
+    system: granite-infra
+    role: database-pool
+spec:
+  cluster:
+    name: granite-db
+  instances: 1
+  type: ro
+  pgbouncer:
+    poolMode: transaction
+    parameters:
+      max_client_conn: "1000"
+      default_pool_size: "100"

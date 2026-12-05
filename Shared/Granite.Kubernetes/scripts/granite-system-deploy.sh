@@ -515,35 +515,134 @@ if [[ "$DEPLOY_ENV" == "local" ]]; then
 fi
 
 # =============================================================================
-# Deploy the PgBouncer connection pool (database credentials never logged)
+# Deploy the database: CloudNativePG (database/<env>) or PgBouncer (credentials never logged)
 # =============================================================================
-say "Deploying granite-pgbouncer..." "$CYAN"
-pgbouncer_user="${DB_USERNAME:-}"
-pgbouncer_password="${DB_PASSWORD:-}"
-if [[ -z "$pgbouncer_user" || -z "$pgbouncer_password" ]]; then
-    if [[ "$DEPLOY_ENV" == "local" ]]; then
-        pgbouncer_user="test-user"
-        pgbouncer_password="test-password"
-    else
-        say "  DB_USERNAME and DB_PASSWORD are required for granite-pgbouncer in $DEPLOY_ENV." "$RED"
-        exit 1
+CNPG_VERSION="1.30.2"
+CNPG_MANIFEST="https://github.com/cloudnative-pg/cloudnative-pg/releases/download/v${CNPG_VERSION}/cnpg-${CNPG_VERSION}.yaml"
+DATABASE_DIR="$KUBERNETES_DIR/database/$DEPLOY_ENV"
+
+database_credentials() {
+    db_user="${DB_USERNAME:-}"
+    db_password="${DB_PASSWORD:-}"
+    if [[ -z "$db_user" || -z "$db_password" ]]; then
+        if [[ "$DEPLOY_ENV" == "local" ]]; then
+            db_user="test-user"
+            db_password="test-password"
+        else
+            say "  DB_USERNAME and DB_PASSWORD are required for the database in $DEPLOY_ENV." "$RED"
+            exit 1
+        fi
     fi
+}
+
+ensure_cnpg_operator() {
+    say "Checking for the CloudNativePG operator $CNPG_VERSION..." "$CYAN"
+    local image
+    image="$(kubectl -n cnpg-system get deployment cnpg-controller-manager -o jsonpath='{.spec.template.spec.containers[0].image}' 2>/dev/null || true)"
+    if [[ "$image" == *":$CNPG_VERSION" ]]; then
+        say "  CloudNativePG $CNPG_VERSION already installed." "$GREEN"
+    else
+        say "  Installing CloudNativePG $CNPG_VERSION..." "$YELLOW"
+        kubectl apply --server-side --force-conflicts -f "$CNPG_MANIFEST"
+    fi
+    kubectl -n cnpg-system rollout status deployment/cnpg-controller-manager --timeout=300s
+}
+
+ensure_database_tcp_ports() {
+    say "Checking ingress-nginx TCP ports 5432 (primary) and 5433 (replica)..." "$CYAN"
+    local values chart_version
+    values="$(helm get values ingress-nginx -n ingress-nginx -o yaml 2>/dev/null || true)"
+    if [[ "$values" == *"$NAMESPACE/granite-db-rw:5432"* && "$values" == *"$NAMESPACE/granite-db-ro:5432"* ]]; then
+        say "  ingress-nginx already forwards 5432 and 5433." "$GREEN"
+        return
+    fi
+    chart_version="$(helm list -n ingress-nginx --filter '^ingress-nginx$' -o json | sed -n 's/.*"chart":"ingress-nginx-\([^"]*\)".*/\1/p')"
+    if [[ -z "$chart_version" ]]; then
+        say "  ingress-nginx is not a Helm release; TCP ports 5432/5433 not configured." "$YELLOW"
+        return
+    fi
+    helm repo add ingress-nginx https://kubernetes.github.io/ingress-nginx >/dev/null 2>&1 || true
+    helm repo update ingress-nginx >/dev/null
+    helm upgrade ingress-nginx ingress-nginx/ingress-nginx \
+        --namespace ingress-nginx \
+        --version "$chart_version" \
+        --reuse-values \
+        --set "tcp.5432=$NAMESPACE/granite-db-rw:5432" \
+        --set "tcp.5433=$NAMESPACE/granite-db-ro:5432" \
+        --wait \
+        --timeout 5m
+    say "  localhost:5432 -> primary, localhost:5433 -> replica (localhost:5432 needs the host PostgreSQL stopped)." "$GREEN"
+}
+
+if [[ -d "$DATABASE_DIR" ]]; then
+    ensure_cnpg_operator
+
+    say "Deploying the granite-db cluster..." "$CYAN"
+    database_credentials
+    database_tmp_dir="$(umask 077 && mktemp -d)"
+    printf '%s' "$db_user" > "$database_tmp_dir/username"
+    printf '%s' "$db_password" > "$database_tmp_dir/password"
+    database_status=0
+    kubectl create secret generic granite-db-app \
+        --namespace="$NAMESPACE" \
+        --type=kubernetes.io/basic-auth \
+        --from-file=username="$database_tmp_dir/username" \
+        --from-file=password="$database_tmp_dir/password" \
+        --dry-run=client -o yaml | kubectl apply -f - || database_status=$?
+    if (( database_status == 0 )) && [[ "$DEPLOY_ENV" == "local" ]]; then
+        kubectl create secret generic granite-db-import \
+            --namespace="$NAMESPACE" \
+            --from-file=password="$database_tmp_dir/password" \
+            --dry-run=client -o yaml | kubectl apply -f - || database_status=$?
+    fi
+    rm -rf "$database_tmp_dir"
+    unset db_user db_password
+    if (( database_status != 0 )); then exit "$database_status"; fi
+
+    applied=false
+    for attempt in 1 2 3 4 5 6 7 8 9 10; do
+        if kubectl apply -k "$DATABASE_DIR"; then applied=true; break; fi
+        say "  waiting for the CloudNativePG webhook (attempt $attempt)..." "$GRAY"
+        sleep 6
+    done
+    [[ "$applied" == true ]] || { say "  could not apply $DATABASE_DIR" "$RED"; exit 1; }
+    kubectl -n "$NAMESPACE" wait cluster/granite-db --for=condition=Ready --timeout=900s
+    for pooler in $(kubectl -n "$NAMESPACE" get poolers -o jsonpath='{.items[*].metadata.name}'); do
+        kubectl -n "$NAMESPACE" rollout status "deployment/$pooler" --timeout=180s
+    done
+    kubectl -n "$NAMESPACE" delete deployment/granite-pgbouncer service/granite-pgbouncer secret/granite-pgbouncer --ignore-not-found
+    if [[ "$DEPLOY_ENV" == "local" ]]; then
+        ensure_database_tcp_ports
+    fi
+else
+    say "Deploying granite-pgbouncer..." "$CYAN"
+    pgbouncer_user="${DB_USERNAME:-}"
+    pgbouncer_password="${DB_PASSWORD:-}"
+    if [[ -z "$pgbouncer_user" || -z "$pgbouncer_password" ]]; then
+        if [[ "$DEPLOY_ENV" == "local" ]]; then
+            pgbouncer_user="test-user"
+            pgbouncer_password="test-password"
+        else
+            say "  DB_USERNAME and DB_PASSWORD are required for granite-pgbouncer in $DEPLOY_ENV." "$RED"
+            exit 1
+        fi
+    fi
+    pgbouncer_tmp_dir="$(umask 077 && mktemp -d)"
+    printf '%s' "$pgbouncer_user" > "$pgbouncer_tmp_dir/DB_USER"
+    printf '%s' "$pgbouncer_password" > "$pgbouncer_tmp_dir/DB_PASSWORD"
+    pgbouncer_status=0
+    kubectl create secret generic granite-pgbouncer \
+        --namespace="$NAMESPACE" \
+        --from-file=DB_USER="$pgbouncer_tmp_dir/DB_USER" \
+        --from-file=DB_PASSWORD="$pgbouncer_tmp_dir/DB_PASSWORD" \
+        --dry-run=client -o yaml | kubectl apply -f - || pgbouncer_status=$?
+    rm -rf "$pgbouncer_tmp_dir"
+    unset pgbouncer_user pgbouncer_password
+    if (( pgbouncer_status != 0 )); then exit "$pgbouncer_status"; fi
+    kubectl apply -k "$KUBERNETES_DIR/pgbouncer/$DEPLOY_ENV"
+    kubectl -n "$NAMESPACE" rollout restart deployment/granite-pgbouncer
+    kubectl -n "$NAMESPACE" rollout status deployment/granite-pgbouncer --timeout=180s
 fi
-pgbouncer_tmp_dir="$(umask 077 && mktemp -d)"
-printf '%s' "$pgbouncer_user" > "$pgbouncer_tmp_dir/DB_USER"
-printf '%s' "$pgbouncer_password" > "$pgbouncer_tmp_dir/DB_PASSWORD"
-pgbouncer_status=0
-kubectl create secret generic granite-pgbouncer \
-    --namespace="$NAMESPACE" \
-    --from-file=DB_USER="$pgbouncer_tmp_dir/DB_USER" \
-    --from-file=DB_PASSWORD="$pgbouncer_tmp_dir/DB_PASSWORD" \
-    --dry-run=client -o yaml | kubectl apply -f - || pgbouncer_status=$?
-rm -rf "$pgbouncer_tmp_dir"
-unset pgbouncer_user pgbouncer_password
-if (( pgbouncer_status != 0 )); then exit "$pgbouncer_status"; fi
-kubectl apply -k "$KUBERNETES_DIR/pgbouncer/$DEPLOY_ENV"
-kubectl -n "$NAMESPACE" rollout restart deployment/granite-pgbouncer
-kubectl -n "$NAMESPACE" rollout status deployment/granite-pgbouncer --timeout=180s
 
 # =============================================================================
 # Deploy system manifest

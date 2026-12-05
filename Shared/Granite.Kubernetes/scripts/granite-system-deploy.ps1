@@ -599,46 +599,166 @@ if ($DeployEnv -eq "local") {
 }
 
 # =============================================================================
-# Deploy the PgBouncer connection pool (database credentials never logged)
+# Deploy the database: CloudNativePG (database\<env>) or PgBouncer (credentials never logged)
 # =============================================================================
-Write-Host "Deploying granite-pgbouncer..." -ForegroundColor Cyan
-$pgbouncerUser     = $env:DB_USERNAME
-$pgbouncerPassword = $env:DB_PASSWORD
-if ([string]::IsNullOrEmpty($pgbouncerUser) -or [string]::IsNullOrEmpty($pgbouncerPassword)) {
-    if ($DeployEnv -eq "local") {
-        $pgbouncerUser     = "test-user"
-        $pgbouncerPassword = "test-password"
+$CnpgVersion  = "1.30.2"
+$CnpgManifest = "https://github.com/cloudnative-pg/cloudnative-pg/releases/download/v$CnpgVersion/cnpg-$CnpgVersion.yaml"
+$DatabaseDir  = Join-Path $KubernetesDir "database\$DeployEnv"
+
+function Install-CnpgOperator {
+    Write-Host "Checking for the CloudNativePG operator $CnpgVersion..." -ForegroundColor Cyan
+    $ErrorActionPreference = "Continue"
+    $image = kubectl -n cnpg-system get deployment cnpg-controller-manager -o jsonpath='{.spec.template.spec.containers[0].image}' 2>$null
+    $ErrorActionPreference = "Stop"
+    if ("$image".EndsWith(":$CnpgVersion")) {
+        Write-Host "  CloudNativePG $CnpgVersion already installed." -ForegroundColor Green
     }
     else {
-        Write-Host "  DB_USERNAME and DB_PASSWORD are required for granite-pgbouncer in $DeployEnv." -ForegroundColor Red
-        exit 1
+        Write-Host "  Installing CloudNativePG $CnpgVersion..." -ForegroundColor Yellow
+        kubectl apply --server-side --force-conflicts -f $CnpgManifest
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+    }
+    kubectl -n cnpg-system rollout status deployment/cnpg-controller-manager --timeout=300s
+    if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+}
+
+function Set-DatabaseTcpPorts {
+    Write-Host "Checking ingress-nginx TCP ports 5432 (primary) and 5433 (replica)..." -ForegroundColor Cyan
+    $ErrorActionPreference = "Continue"
+    $values = (helm get values ingress-nginx -n ingress-nginx -o yaml 2>$null) -join "`n"
+    $release = (helm list -n ingress-nginx --filter '^ingress-nginx$' -o json 2>$null) -join ""
+    $ErrorActionPreference = "Stop"
+    if ($values.Contains("$Namespace/granite-db-rw:5432") -and $values.Contains("$Namespace/granite-db-ro:5432")) {
+        Write-Host "  ingress-nginx already forwards 5432 and 5433." -ForegroundColor Green
+        return
+    }
+    if ($release -notmatch '"chart":"ingress-nginx-([^"]+)"') {
+        Write-Host "  ingress-nginx is not a Helm release; TCP ports 5432/5433 not configured." -ForegroundColor Yellow
+        return
+    }
+    $chartVersion = $Matches[1]
+    $ErrorActionPreference = "Continue"
+    helm repo add ingress-nginx https://kubernetes.github.io/ingress-nginx 2>$null | Out-Null
+    $ErrorActionPreference = "Stop"
+    helm repo update ingress-nginx | Out-Null
+    helm upgrade ingress-nginx ingress-nginx/ingress-nginx `
+        --namespace ingress-nginx `
+        --version $chartVersion `
+        --reuse-values `
+        --set "tcp.5432=$Namespace/granite-db-rw:5432" `
+        --set "tcp.5433=$Namespace/granite-db-ro:5432" `
+        --wait `
+        --timeout 5m
+    if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+    Write-Host "  localhost:5432 -> primary, localhost:5433 -> replica (localhost:5432 needs the host PostgreSQL stopped)." -ForegroundColor Green
+}
+
+if (Test-Path $DatabaseDir) {
+    Install-CnpgOperator
+
+    Write-Host "Deploying the granite-db cluster..." -ForegroundColor Cyan
+    $dbUser     = $env:DB_USERNAME
+    $dbPassword = $env:DB_PASSWORD
+    if ([string]::IsNullOrEmpty($dbUser) -or [string]::IsNullOrEmpty($dbPassword)) {
+        if ($DeployEnv -eq "local") {
+            $dbUser     = "test-user"
+            $dbPassword = "test-password"
+        }
+        else {
+            Write-Host "  DB_USERNAME and DB_PASSWORD are required for the database in $DeployEnv." -ForegroundColor Red
+            exit 1
+        }
+    }
+    $databaseTempDir = Join-Path ([System.IO.Path]::GetTempPath()) ("granite-db-" + [Guid]::NewGuid().ToString("N"))
+    New-Item -ItemType Directory -Force -Path $databaseTempDir | Out-Null
+    & icacls $databaseTempDir /inheritance:r /grant:r "$($env:USERNAME):(OI)(CI)F" | Out-Null
+    try {
+        [System.IO.File]::WriteAllText((Join-Path $databaseTempDir "username"), $dbUser)
+        [System.IO.File]::WriteAllText((Join-Path $databaseTempDir "password"), $dbPassword)
+        kubectl create secret generic granite-db-app `
+            --namespace=$Namespace `
+            --type=kubernetes.io/basic-auth `
+            "--from-file=username=$(Join-Path $databaseTempDir 'username')" `
+            "--from-file=password=$(Join-Path $databaseTempDir 'password')" `
+            --dry-run=client -o yaml | kubectl apply -f -
+        $databaseExit = $LASTEXITCODE
+        if ($databaseExit -eq 0 -and $DeployEnv -eq "local") {
+            kubectl create secret generic granite-db-import `
+                --namespace=$Namespace `
+                "--from-file=password=$(Join-Path $databaseTempDir 'password')" `
+                --dry-run=client -o yaml | kubectl apply -f -
+            $databaseExit = $LASTEXITCODE
+        }
+    }
+    finally {
+        Remove-Item -Recurse -Force -ErrorAction SilentlyContinue $databaseTempDir
+        $dbUser     = $null
+        $dbPassword = $null
+    }
+    if ($databaseExit -ne 0) { exit $databaseExit }
+
+    $applied = $false
+    foreach ($attempt in 1..10) {
+        kubectl apply -k $DatabaseDir
+        if ($LASTEXITCODE -eq 0) { $applied = $true; break }
+        Write-Host "  waiting for the CloudNativePG webhook (attempt $attempt)..." -ForegroundColor DarkGray
+        Start-Sleep -Seconds 6
+    }
+    if (-not $applied) { Write-Host "  could not apply $DatabaseDir" -ForegroundColor Red; exit 1 }
+    kubectl -n $Namespace wait cluster/granite-db --for=condition=Ready --timeout=900s
+    if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+    $poolers = kubectl -n $Namespace get poolers -o jsonpath='{.items[*].metadata.name}'
+    if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+    foreach ($pooler in @("$poolers".Split(' ') | Where-Object { -not [string]::IsNullOrWhiteSpace($_) })) {
+        kubectl -n $Namespace rollout status "deployment/$pooler" --timeout=180s
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+    }
+    kubectl -n $Namespace delete deployment/granite-pgbouncer service/granite-pgbouncer secret/granite-pgbouncer --ignore-not-found
+    if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+    if ($DeployEnv -eq "local") {
+        Set-DatabaseTcpPorts
     }
 }
-$pgbouncerTempDir = Join-Path ([System.IO.Path]::GetTempPath()) ("granite-pgbouncer-" + [Guid]::NewGuid().ToString("N"))
-New-Item -ItemType Directory -Force -Path $pgbouncerTempDir | Out-Null
-& icacls $pgbouncerTempDir /inheritance:r /grant:r "$($env:USERNAME):(OI)(CI)F" | Out-Null
-try {
-    [System.IO.File]::WriteAllText((Join-Path $pgbouncerTempDir "DB_USER"), $pgbouncerUser)
-    [System.IO.File]::WriteAllText((Join-Path $pgbouncerTempDir "DB_PASSWORD"), $pgbouncerPassword)
-    kubectl create secret generic granite-pgbouncer `
-        --namespace=$Namespace `
-        "--from-file=DB_USER=$(Join-Path $pgbouncerTempDir 'DB_USER')" `
-        "--from-file=DB_PASSWORD=$(Join-Path $pgbouncerTempDir 'DB_PASSWORD')" `
-        --dry-run=client -o yaml | kubectl apply -f -
-    $pgbouncerExit = $LASTEXITCODE
+else {
+    Write-Host "Deploying granite-pgbouncer..." -ForegroundColor Cyan
+    $pgbouncerUser     = $env:DB_USERNAME
+    $pgbouncerPassword = $env:DB_PASSWORD
+    if ([string]::IsNullOrEmpty($pgbouncerUser) -or [string]::IsNullOrEmpty($pgbouncerPassword)) {
+        if ($DeployEnv -eq "local") {
+            $pgbouncerUser     = "test-user"
+            $pgbouncerPassword = "test-password"
+        }
+        else {
+            Write-Host "  DB_USERNAME and DB_PASSWORD are required for granite-pgbouncer in $DeployEnv." -ForegroundColor Red
+            exit 1
+        }
+    }
+    $pgbouncerTempDir = Join-Path ([System.IO.Path]::GetTempPath()) ("granite-pgbouncer-" + [Guid]::NewGuid().ToString("N"))
+    New-Item -ItemType Directory -Force -Path $pgbouncerTempDir | Out-Null
+    & icacls $pgbouncerTempDir /inheritance:r /grant:r "$($env:USERNAME):(OI)(CI)F" | Out-Null
+    try {
+        [System.IO.File]::WriteAllText((Join-Path $pgbouncerTempDir "DB_USER"), $pgbouncerUser)
+        [System.IO.File]::WriteAllText((Join-Path $pgbouncerTempDir "DB_PASSWORD"), $pgbouncerPassword)
+        kubectl create secret generic granite-pgbouncer `
+            --namespace=$Namespace `
+            "--from-file=DB_USER=$(Join-Path $pgbouncerTempDir 'DB_USER')" `
+            "--from-file=DB_PASSWORD=$(Join-Path $pgbouncerTempDir 'DB_PASSWORD')" `
+            --dry-run=client -o yaml | kubectl apply -f -
+        $pgbouncerExit = $LASTEXITCODE
+    }
+    finally {
+        Remove-Item -Recurse -Force -ErrorAction SilentlyContinue $pgbouncerTempDir
+        $pgbouncerUser     = $null
+        $pgbouncerPassword = $null
+    }
+    if ($pgbouncerExit -ne 0) { exit $pgbouncerExit }
+    kubectl apply -k (Join-Path $KubernetesDir "pgbouncer\$DeployEnv")
+    if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+    kubectl -n $Namespace rollout restart deployment/granite-pgbouncer
+    if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+    kubectl -n $Namespace rollout status deployment/granite-pgbouncer --timeout=180s
+    if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 }
-finally {
-    Remove-Item -Recurse -Force -ErrorAction SilentlyContinue $pgbouncerTempDir
-    $pgbouncerUser     = $null
-    $pgbouncerPassword = $null
-}
-if ($pgbouncerExit -ne 0) { exit $pgbouncerExit }
-kubectl apply -k (Join-Path $KubernetesDir "pgbouncer\$DeployEnv")
-if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-kubectl -n $Namespace rollout restart deployment/granite-pgbouncer
-if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-kubectl -n $Namespace rollout status deployment/granite-pgbouncer --timeout=180s
-if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
 # =============================================================================
 # Deploy system manifest

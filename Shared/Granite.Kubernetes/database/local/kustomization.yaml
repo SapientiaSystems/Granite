@@ -1,0 +1,71 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: granite-local
+resources:
+  - ../base
+patches:
+  - target:
+      kind: Pooler
+      name: granite-db-rw-pooler
+    patch: |-
+      - op: replace
+        path: /metadata/name
+        value: granite-db-rw-local
+  - target:
+      kind: Pooler
+      name: granite-db-ro-pooler
+    patch: |-
+      - op: replace
+        path: /metadata/name
+        value: granite-db-ro-local
+  - target:
+      kind: Cluster
+      name: granite-db
+    patch: |-
+      - op: replace
+        path: /spec/postgresql/parameters/shared_buffers
+        value: 512MB
+      - op: replace
+        path: /spec/postgresql/parameters/effective_cache_size
+        value: 768MB
+      - op: replace
+        path: /spec/resources
+        value:
+          requests:
+            cpu: 250m
+            memory: 1Gi
+          limits:
+            cpu: "2"
+            memory: 1Gi
+      - op: replace
+        path: /spec/storage
+        value:
+          size: 2Gi
+          storageClass: hostpath
+      - op: add
+        path: /spec/bootstrap
+        value:
+          initdb:
+            database: granite-db-local
+            owner: test-user
+            secret:
+              name: granite-db-app
+            import:
+              type: microservice
+              databases:
+                - granite-db-local
+              source:
+                externalCluster: granite-db-host
+      - op: add
+        path: /spec/externalClusters
+        value:
+          - name: granite-db-host
+            connectionParameters:
+              host: 192.168.65.254
+              port: "5432"
+              user: test-user
+              dbname: granite-db-local
+              sslmode: disable
+            password:
+              name: granite-db-import
+              key: password

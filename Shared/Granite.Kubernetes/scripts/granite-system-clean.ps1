@@ -1,7 +1,8 @@
 #Requires -Version 5.1
 param(
     [ValidateSet("local", "development", "test", "production")]
-    [string] $Environment
+    [string] $Environment,
+    [switch] $IncludeDatabase
 )
 Set-StrictMode -Version Latest
 $ErrorActionPreference = "Stop"
@@ -12,6 +13,17 @@ $DeployEnv = $selection.Environment
 $Namespace = $selection.Namespace
 Use-GraniteKubeContext $DeployEnv
 
+$ErrorActionPreference = "Continue"
+kubectl -n $Namespace get cluster.postgresql.cnpg.io granite-db 2>$null | Out-Null
+$databaseExists = ($LASTEXITCODE -eq 0)
+$ErrorActionPreference = "Stop"
+if ($databaseExists -and -not $IncludeDatabase) {
+    Write-Host "The '$Namespace' namespace holds the granite-db database cluster (all $DeployEnv data)." -ForegroundColor Red
+    Write-Host "Deleting the namespace would delete it and its volumes. Re-run with -IncludeDatabase to delete it too," -ForegroundColor Yellow
+    Write-Host "or redeploy with granite-system-deploy.ps1, which keeps the database." -ForegroundColor Yellow
+    exit 1
+}
+
 # =============================================================================
 # Confirm
 # =============================================================================
@@ -20,6 +32,7 @@ Write-Host "This will delete ALL resources in the '$Namespace' namespace ($Deplo
 Write-Host "  - Deployments, Services, HPAs, Ingresses"
 Write-Host "  - Secrets (granite-secrets, granite-tls, granite-ca-key-pair, ghcr-registry, granite-session-jwt, granite-fec-service-client)"
 Write-Host "  - Issuers (namespaced)"
+if ($IncludeDatabase) { Write-Host "  - The granite-db database cluster, its Poolers and volumes (all data)" }
 Write-Host "  - Namespace"
 Write-Host ""
 
