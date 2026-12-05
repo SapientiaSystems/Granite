@@ -82,15 +82,13 @@ The server-side implementation:
 - **Platform layer** (`server.platform`):
   - `UserCommandServiceController` — Spring `@RestController` exposing command endpoints under `/user-command-service/`
   - `UserQueryServiceController` — Spring `@RestController` exposing query endpoints under `/user-query-service/`
-  - `PlatformConfiguration` — Base Spring configuration for JPA EntityManagerFactory, UnitOfWork, and synchronization manager
-  - `CommandPlatformConfiguration` — Extends `PlatformConfiguration`; wires the command controller and imports the outbox repository configuration
-  - `QueryPlatformConfiguration` — Extends `PlatformConfiguration`; wires query controller
   - Event senders: `OnCommitUserEventSender` (sends after transaction commit), `OutboxEventUserEventSender` (persists to outbox table), `MockUserEventSender` (testing)
 
-- **Configuration layer** (`server.configuration`): the entry configurations that hosts extend, following the Strata.Outbox → Granite.Outbox pattern.
-  - `AbstractGraniteUserServerConfiguration` — imports `ApplicationConfiguration`, `DomainConfiguration`, `ServiceConfiguration`, and springdoc support. It declares the shared seam beans and the host plumbing: SecurityContextHolder strategy, request-scope registration, and the springdoc `ObjectMapperProvider`/`SpringDocConfigProperties`.
-  - `GraniteUserCommandServerConfiguration` — adds `CommandPlatformConfiguration` and the `userEventSender` seam.
-  - `GraniteUserQueryServerConfiguration` — adds `QueryPlatformConfiguration`.
+- **Configuration layer** (`server.configuration`): modules and host configurations (root `CLAUDE.md`, "Hosts: grouped or individual").
+  - `GraniteUserCommandModule` / `GraniteUserQueryModule` — import `ApplicationConfiguration` and `DomainConfiguration` and declare the controller (`userCommandServiceController(ITransactionalUserCommandService)`, `userQueryServiceController(ITransactionalUserQueryService)`), the `userMappingModule()` ModelMapper `Module` and the OpenAPI group (`userCommandOpenApi()`, `userQueryOpenApi()`). Imported by the individual leaves and by the grouped Identity hosts.
+  - `GraniteUserCommandHostConfiguration extends GraniteIndividualCommandHostConfiguration` / `GraniteUserQueryHostConfiguration extends GraniteIndividualQueryHostConfiguration` — the individual leaves; they import the module and declare the seams below. The host plumbing (request scope, SecurityContextHolder strategy, EMF, unit of work, JWT check, springdoc) comes from `GraniteHostConfiguration` in Granite.Foundation.Core.
+  - `GraniteUserDefaults` — the default seam bodies, shared with `GraniteIdentityCommandHostConfiguration` and `GraniteIdentityQueryHostConfiguration`.
+  - `GraniteUserCommandServerConfiguration` / `GraniteUserQueryServerConfiguration` — `@Deprecated` aliases of the two leaves.
 
 #### Granite.User.Client
 
@@ -103,29 +101,30 @@ REST client and event receiver implementations:
 
 ### Applications
 
-Both hosts are thin subclasses of the entry configurations. They contain no bean definitions of their own.
+Both hosts are thin subclasses of the individual leaves. They contain no bean definitions of their own. Granite's Kubernetes overlays deploy User inside the grouped Identity hosts instead (`Microservices/Granite.Identity/Claude.md`); these individual hosts stay available for applications that host User on its own.
 
-- **UserCommandHost** — `HostConfiguration extends GraniteUserCommandServerConfiguration`. Listens on port 8083 (QueryHost: 8084).
-- **UserQueryHost** — `HostConfiguration extends GraniteUserQueryServerConfiguration`.
+- **UserCommandHost** — `HostConfiguration extends GraniteUserCommandHostConfiguration`. Listens on port 8083 (QueryHost: 8084).
+- **UserQueryHost** — `HostConfiguration extends GraniteUserQueryHostConfiguration`.
 
 `DEPLOY_ENV` defaults to `local`; the only environments are `local`, `development`, `test` and `production`, each with an `application-<env>.properties` that follows `Templates/__System__` (TLS via the `granite-services` bundle). Configuration values come from `SpringConfigurationProvider(environment)`, which loads `application.properties` and `application-<DEPLOY_ENV>.properties`, resolves `${...}` placeholders, and decrypts `ENC(...)`. `spring.jpa.mapping-resources` must include `OutboxEvent.orm.xml` because the default event sender writes to the outbox table.
 
 ## Extending Granite.User
 
-Downstream application systems reuse Granite.User by depending on `granite-user-server` and subclassing an entry configuration in their own host. A seam is replaced by overriding its `@Bean` method, which must be re-annotated with `@Bean`. Declaring a bean with the same name in a separate configuration does not work, because Spring Boot rejects bean definition overriding.
+Downstream application systems reuse Granite.User by depending on `granite-user-server` and subclassing a host configuration in their own host: `GraniteUserCommandHostConfiguration` / `GraniteUserQueryHostConfiguration` when User runs alone, or `GraniteIdentityCommandHostConfiguration` / `GraniteIdentityQueryHostConfiguration` (`granite-identity-server`) when it runs grouped with Session and Client; the grouped leaves declare the same User seams. A seam is replaced by overriding its `@Bean` method, which must be re-annotated with `@Bean`. Declaring a bean with the same name in a separate configuration does not work, because Spring Boot rejects bean definition overriding.
 
 | Seam | Declared in | Default |
 |---|---|---|
-| `configuration(Environment)` | Abstract | `SpringConfigurationProvider(environment).get()` |
-| `mapper()` / `configureMapper(ModelMapper)` | Abstract | registers `MappingModule`; override `configureMapper`, call `super`, then add modules |
-| `applicationRoles()` | Abstract | `new GraniteApplicationRolesManagerSupplier().get()` (Admin, Auditor, User); `applicationRolesStartupLog(ApplicationRolesManager)` logs the catalog role names once at startup. `UserCommandService` rejects non-catalog roles (`unknown role: <name>`; on update only newly added ones) and stores the hierarchy-expanded set |
-| `passwordEncoder()` | Abstract | `BCryptPasswordEncoder(12)` |
-| `loginLockoutPolicy(Environment)` | Abstract | `LoginLockoutPolicy`: `granite.user.lockout.max-attempts` (default 5) failed password attempts lock the account for `granite.user.lockout.duration` (default `PT15M`) |
-| `passwordPolicy(Environment)` | Abstract | `PasswordPolicy`: `granite.user.password.min-length` (default 8, allowed 1..128; the maximum length is 128). Applied on admin create/update and on `change-user-password`; the bootstrap admin (`UserBootstrapper`) is exempt |
-| `requestLoggingFilter()` | Abstract | query string only (payloads and headers would leak passwords and bearer tokens) |
-| `openApi()` | Abstract | group `User`, service path + `/health/**` |
-| `securityFilterChain(HttpSecurity,JwtDecoder,Environment)` | Abstract | delegates to `GraniteJwtCheckSecurity.jwtCheckChain(...,REQUIRED,...)`: the only `SecurityFilterChain`, JWT check only (signature, expiry, issuer, audience), stateless, CSRF off, no authority or role path rules. `OPTIONS` and the tokenless paths are open; everything else needs a valid token. Tokenless paths come from the `getTokenlessPathPatterns(Environment)` hook (default `GraniteJwtCheckSecurity.defaultTokenlessPaths`: `${strata.health.base-path}/**`, `/error`, springdoc paths outside `production`) |
-| `jwtDecoder(Environment,ObjectProvider<SslBundles>)` | Abstract | `GraniteJwtDecoderFactory` against `granite.security.jwt.jwk-set-uri` (Session's JWKS), validating `iss`, `aud`, `exp`. The JWKS is fetched through `createJwkSetRestOperations(...)`, which trusts the SSL bundle named by `granite.security.jwt.ssl-bundle` when it is set (`development` uses the `granite-services` truststore) |
+| `configuration(Environment)` | Host (`GraniteHostConfiguration`) | `SpringConfigurationProvider(environment).get()` |
+| `mapper()` / `configureMapper(ModelMapper)` | Host (`GraniteHostConfiguration`) | registers every `org.modelmapper.Module` bean (the module's `userMappingModule()`); override `configureMapper`, call `super`, then add modules |
+| `applicationRoles()` | Command, Query | `new GraniteApplicationRolesManagerSupplier().get()` (Admin, Auditor, User); `applicationRolesStartupLog(ApplicationRolesManager)` logs the catalog role names once at startup. `UserCommandService` rejects non-catalog roles (`unknown role: <name>`; on update only newly added ones) and stores the hierarchy-expanded set |
+| `passwordEncoder()` | Command, Query | `BCryptPasswordEncoder(12)` |
+| `loginLockoutPolicy(Environment)` | Command, Query | `LoginLockoutPolicy`: `granite.user.lockout.max-attempts` (default 5) failed password attempts lock the account for `granite.user.lockout.duration` (default `PT15M`) |
+| `passwordPolicy(Environment)` | Command, Query | `PasswordPolicy`: `granite.user.password.min-length` (default 8, allowed 1..128; the maximum length is 128). Applied on admin create/update and on `change-user-password`; the bootstrap admin (`UserBootstrapper`) is exempt |
+| `requestLoggingFilter()` | Host (`GraniteHostConfiguration`) | query string only (payloads and headers would leak passwords and bearer tokens) |
+| `userCommandOpenApi()` / `userQueryOpenApi()` | Module | group `User`, the service path; not a seam (the `openApi()` bean is removed) |
+| `securityFilterChain(HttpSecurity,JwtDecoder,Environment)` | Host (`GraniteHostConfiguration`) | delegates to `GraniteJwtCheckSecurity.jwtCheckChain(...,REQUIRED,...)`: the only `SecurityFilterChain`, JWT check only (signature, expiry, issuer, audience), stateless, CSRF off, no authority or role path rules. `OPTIONS` and the tokenless paths are open; everything else needs a valid token. Tokenless paths come from the `getTokenlessPathPatterns(Environment)` hook (default `GraniteJwtCheckSecurity.defaultTokenlessPaths`: `${strata.health.base-path}/**`, `/error`, springdoc paths outside `production`) |
+| `jwtDecoder(Environment,ObjectProvider<SslBundles>)` | Host (`GraniteHostConfiguration`) | `GraniteJwtDecoderFactory` against `granite.security.jwt.jwk-set-uri` (Session's JWKS), validating `iss`, `aud`, `exp`. The JWKS is fetched through `createJwkSetRestOperations(...)`, which trusts the SSL bundle named by `granite.security.jwt.ssl-bundle` when it is set (`development` uses the `granite-services` truststore) |
+| `twoFactorSettings(Environment)` | Command, Query | `TwoFactorSettings` from `granite.two-factor.enabled` and `granite.two-factor.exempt-users` |
 | `userEventSender(IOutboxEventRepository)` | Command | `OutboxEventUserEventSender` |
 | `userBootstrapper(ObjectProvider<IUserRepository>,ObjectProvider<ISpringUnitOfWorkManager>,PasswordEncoder,Environment,ApplicationRolesManager)` | Command | `UserBootstrapper`: once the context refreshes, creates the user `granite.user.bootstrap.user-name` (BCrypt password from `granite.user.bootstrap.password`, authorities from `granite.user.bootstrap.authorities`) if it does not exist. It never overwrites an existing user and fires no event. Enabled by `granite.user.bootstrap.enabled=true`, which is permitted only in `local`/`development`; startup fails if it is enabled elsewhere. A blank password skips it with a warning |
 | `authorityRenamer(ObjectProvider<IUserRepository>,ObjectProvider<ISpringUnitOfWorkManager>,ApplicationRolesManager)` / `legacyAuthorityRenames()` | Command | `AuthorityRenamer`: once the context refreshes, replaces legacy authorities (the interim mixed-case `ROLE_Admin`, `ROLE_Auditor`, `ROLE_User` become `ROLE_ADMIN`, `ROLE_AUDITOR`, `ROLE_USER`) for every user, stores the hierarchy-expanded set, and saves only changed users. Idempotent; logs the count only. Override the protected `legacyAuthorityRenames()` map to change the renames. The renames apply to any stored value with those exact names, so an application role literally named `ROLE_Admin`, `ROLE_User` or `ROLE_Auditor` would be renamed too (override `legacyAuthorityRenames()` to return an empty map in that case). Changed users are saved without firing `UserUpdated`, so no event reaches downstream consumers for the rename |
@@ -154,7 +153,7 @@ Domain extension is done through the `User` values map (`setValue`/`getValue`) t
 @Configuration
 public
 class HostConfiguration
-    extends GraniteUserCommandServerConfiguration
+    extends GraniteUserCommandHostConfiguration
 {
     @Override
     protected ModelMapper
@@ -211,7 +210,7 @@ The `IUserEventSender` interface has multiple implementations (`MockUserEventSen
 
 ### Composable Configuration
 
-Spring `@Configuration` classes are composed via `@Import`. A base `PlatformConfiguration` provides shared JPA/UnitOfWork beans, and `CommandPlatformConfiguration` / `QueryPlatformConfiguration` extend it with command- or query-specific beans. `HostConfiguration` at the application level imports and assembles all required configurations.
+Spring `@Configuration` classes are composed via `@Import`. `GraniteHostConfiguration` (Granite.Foundation.Core) provides the shared JPA/UnitOfWork, security and springdoc beans; `GraniteUserCommandModule` / `GraniteUserQueryModule` add User's own beans; a leaf (`GraniteUserCommandHostConfiguration`, or the grouped `GraniteIdentityCommandHostConfiguration`) imports the module and declares the seams. `HostConfiguration` at the application level extends a leaf.
 
 ## REST Endpoints
 

@@ -59,11 +59,11 @@ The detailed security model (tokenless paths, production Ingress, rate limits) i
 
 ## Components
 
-Each microservice has `Service` (request/reply types, Java and TypeScript), `Server` (configuration, services, repositories), `Client` (Java and TypeScript REST clients) and `TestSuite` components, plus Spring Boot hosts. Service-specific documentation lives next to the code (`Microservices/<Service>/CLAUDE.md` or `Claude.md`).
+Each microservice has `Service` (request/reply types, Java and TypeScript), `Server` (configuration, services, repositories), `Client` (Java and TypeScript REST clients) and `TestSuite` components, plus Spring Boot hosts. User, Session and Client also run together in the grouped **Granite.Identity** hosts (CommandHost 8103, QueryHost 8104), and Content, Agent, Feedback and Survey in the grouped **Granite.Help** hosts (CommandHost 8101, QueryHost 8102); Granite's Kubernetes overlays deploy the grouped hosts (four pods instead of fourteen), and the individual hosts stay available. See [Microservices/Granite.Identity/Claude.md](Microservices/Granite.Identity/Claude.md) and [Microservices/Granite.Help/Claude.md](Microservices/Granite.Help/Claude.md). Service-specific documentation lives next to the code (`Microservices/<Service>/CLAUDE.md` or `Claude.md`).
 
 ### Granite.User
 
-Users, passwords and per-user values (including preferences). Hosts: CommandHost (8083), QueryHost (8084). Seams on `AbstractGraniteUserServerConfiguration` (`applicationRoles()`) and `GraniteUserCommandServerConfiguration`. See [Microservices/Granite.User/Claude.md](Microservices/Granite.User/Claude.md).
+Users, passwords and per-user values (including preferences). Hosts: CommandHost (8083), QueryHost (8084). Seams on `GraniteUserCommandHostConfiguration` and `GraniteUserQueryHostConfiguration` (`applicationRoles()`, password and lockout policies, bootstrap), or on the grouped Identity hosts. See [Microservices/Granite.User/Claude.md](Microservices/Granite.User/Claude.md).
 
 ### Granite.Session
 
@@ -71,7 +71,7 @@ Sessions, password and Okta login, optional two-factor login codes, JWT issuing 
 
 ### Granite.Client
 
-API Clients: id, hashed secret, catalog roles, owners, expiry and rotation. Hosts: CommandHost (8097), QueryHost (8098). Seams on `AbstractGraniteClientServerConfiguration` (`applicationRoles()`, `clientIdGenerator(Environment)`). See [Microservices/Granite.Client/Claude.md](Microservices/Granite.Client/Claude.md).
+API Clients: id, hashed secret, catalog roles, owners, expiry and rotation. Hosts: CommandHost (8097), QueryHost (8098). Seams on `GraniteClientCommandHostConfiguration` and `GraniteClientQueryHostConfiguration` (`applicationRoles()`, `clientIdGenerator(Environment)`), or on the grouped Identity hosts. See [Microservices/Granite.Client/Claude.md](Microservices/Granite.Client/Claude.md).
 
 ### Granite.Feedback and Granite.Survey
 
@@ -79,11 +79,11 @@ User feedback (defects, suggestions, kudos) and satisfaction surveys with admin 
 
 ### Granite.Content
 
-Markdown help and guides, synchronized from the classpath at start and searchable by the caller's roles. Hosts: CommandHost (8093), QueryHost (8094). Seams: `contentSources()`, `contentSearchEngine()`.
+Markdown help and guides, synchronized from the classpath at start and searchable by the caller's roles. Hosts: CommandHost (8093), QueryHost (8094), or the grouped Help hosts. Seams: `contentSources()`, `contentSearchEngine()`.
 
 ### Granite.Agent
 
-The virtual assistant: conversations, a Claude-backed agent loop, and tools that read help content or (with the user's approval) change data through services. Hosts: CommandHost (8095), QueryHost (8096). Seams on `GraniteAgentCommandServerConfiguration`: `agentProvider(Environment)`, `agentTools(Environment,Supplier<String>)`, `agentSystemPrompt()`.
+The virtual assistant: conversations, a Claude-backed agent loop, and tools that read help content or (with the user's approval) change data through services. Hosts: CommandHost (8095), QueryHost (8096), or the grouped Help hosts. Seams on `GraniteAgentCommandHostConfiguration` (or `GraniteHelpCommandHostConfiguration`): `agentProvider(Environment)`, `agentTools(Environment,Supplier<String>)`, `agentSystemPrompt()`.
 
 ### Granite.FrontEndController
 
@@ -173,7 +173,7 @@ The service-level packages (`granite.<service>.service`, `granite.<service>.clie
 
 ### Docker Images
 
-All 29 images (every host, every test suite and the two web apps) are published to GitHub Container Registry under one tag per build, `<version>-<yyyyMMddHHmmss>-<local|dev|test|prod>`; there is no `latest`.
+All 33 images (every host, the grouped Identity and Help hosts, every test suite and the two web apps) are published to GitHub Container Registry under one tag per build, `<version>-<yyyyMMddHHmmss>-<local|dev|test|prod>`; there is no `latest`.
 
 ```bash
 docker pull ghcr.io/johnliebenau/granite/granite-gateway-servicehost:1.0.0-SNAPSHOT-20261126191720-dev
@@ -282,13 +282,13 @@ Each host logs the catalog's role names once at startup, so a host left on a dif
 
 ### 3. Extend the Service Hosts
 
-A Poplar host extends Granite's entry configuration and overrides the seams it needs. For the User CommandHost:
+A Poplar host extends a Granite host configuration and overrides the seams it needs. For the grouped Identity CommandHost (User, Session and Client in one pod; one override covers all three):
 
 ```java
 @Configuration
 public
 class HostConfiguration
-    extends GraniteUserCommandServerConfiguration
+    extends GraniteIdentityCommandHostConfiguration
 {
     @Bean
     @SingletonScoped
@@ -301,7 +301,7 @@ class HostConfiguration
 }
 ```
 
-Seams are Java overrides of `@Bean` or protected methods, because Spring Boot forbids redefining imported bean names. Session, FrontEndController and Client follow the same pattern.
+Seams are Java overrides of `@Bean` or protected methods, because Spring Boot forbids redefining imported bean names. The Identity QueryHost (`GraniteIdentityQueryHostConfiguration`) returns the same catalog. A Poplar that hosts a service on its own extends that service's leaf instead (for example `GraniteUserCommandHostConfiguration`); the former `Granite<Svc>{Command,Query}ServerConfiguration` names remain as deprecated aliases. The FrontEndController follows the same pattern. Root `CLAUDE.md`, "Hosts: grouped or individual", lists the classes and the breaking changes.
 
 ### 4. FrontEndController
 
@@ -452,7 +452,7 @@ keywords: orders, planning
 See also [Planning](content:poplar/planning-help).
 ```
 
-The assistant takes Poplar's own tools and prompt by overriding `agentTools(Environment,Supplier<String>)` and `agentSystemPrompt()` on `GraniteAgentCommandServerConfiguration`. A tool implements `IAgentTool`; tools that change data return `isMutating() == true`, need the user's approval in the chat, and call services with the user's delegated token.
+The assistant takes Poplar's own tools and prompt by overriding `agentTools(Environment,Supplier<String>)` and `agentSystemPrompt()` on `GraniteHelpCommandHostConfiguration` (or `GraniteAgentCommandHostConfiguration` when the Agent runs on its own). A tool implements `IAgentTool`; tools that change data return `isMutating() == true`, need the user's approval in the chat, and call services with the user's delegated token.
 
 ### 8. API Clients
 

@@ -42,8 +42,8 @@ Granite.Feedback/
 
 - `domain`: `Feedback` (`AbstractEntityAndDomainEventSource`; `changeStatus(status,at)`, `canMarkSent()`, `canMarkReceived()`), `Feedback.orm.xml` (table `Feedback`, `details` as JSON TEXT via `StringMapConverter`), `IFeedbackRepository`/`FeedbackRepository`, domain events.
 - `application`: `FeedbackCommandService`, `FeedbackQueryService`, `MappingModule` (explicit `Feedback → FeedbackData` converter), `ApplicationConfiguration`.
-- `platform`: controllers, `OutboxEventFeedbackEventSender`, `PlatformConfiguration`/`CommandPlatformConfiguration`/`QueryPlatformConfiguration`.
-- `configuration` (seams, overridden with `@Bean` like User): `AbstractGraniteFeedbackServerConfiguration` (`configuration(Environment)`, `mapper()`/`configureMapper(ModelMapper)`, `clock()`, `securityFilterChain` (JWT check, `REQUIRED`), `jwtDecoder`, `openApi`, `getTokenlessPathPatterns(Environment)`, `createJwkSetRestOperations(...)`), `GraniteFeedbackCommandServerConfiguration` (`feedbackEventSender(IOutboxEventRepository)`), `GraniteFeedbackQueryServerConfiguration`.
+- `platform`: controllers, `OutboxEventFeedbackEventSender`.
+- `configuration`: `GraniteFeedbackCommandModule` (controller, `feedbackEventSender(IOutboxEventRepository)`, mapping `Module`, OpenAPI group `feedbackCommandOpenApi()`) and `GraniteFeedbackQueryModule`; the individual leaves `GraniteFeedbackCommandHostConfiguration` / `GraniteFeedbackQueryHostConfiguration` (no seams of their own; the base seams `configuration(Environment)`, `mapper()`/`configureMapper(ModelMapper)`, `clock()`, `securityFilterChain` (JWT check, `REQUIRED`), `jwtDecoder`, `getTokenlessPathPatterns(Environment)` and `createJwkSetRestOperations(...)` come from `GraniteHostConfiguration`); `GraniteFeedbackCommandServerConfiguration` / `GraniteFeedbackQueryServerConfiguration` are `@Deprecated` aliases. The `openApi()` seam is removed. Hosting: individual hosts below, or grouped in the Help hosts (`Microservices/Granite.Help/Claude.md`), which Granite's Kubernetes overlays deploy; the Services `granite-feedback-commandhost` / `-queryhost` point at the grouped pods.
 
 ## Hosts and environments
 

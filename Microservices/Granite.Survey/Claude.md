@@ -43,7 +43,7 @@ Granite.Survey/
 - `domain`: `SurveyResponse` (`changeStatus(status,at)`, `canMarkSent()`, `canMarkReceived()`), `SurveyResponse.orm.xml` (table `SurveyResponse`, `answers` as JSON TEXT via `IntegerMapConverter`, own `submitted`/`changed` timestamps), `ISurveyResponseRepository`/`SurveyResponseRepository` (ordered by `primaryId desc`), domain events.
 - `application`: `SurveyCommandService`, `SurveyQueryService`, `MappingModule` (explicit `SurveyResponse → SurveyResponseData` converter), `ApplicationConfiguration`.
 - `platform`: controllers, `OutboxEventSurveyEventSender`, platform configurations.
-- `configuration` (seams like Feedback): `AbstractGraniteSurveyServerConfiguration`, `GraniteSurveyCommandServerConfiguration` (`surveyEventSender(IOutboxEventRepository)`), `GraniteSurveyQueryServerConfiguration`.
+- `configuration` (like Feedback): `GraniteSurveyCommandModule` (controller, `surveyEventSender(IOutboxEventRepository)`, mapping `Module`, OpenAPI group) and `GraniteSurveyQueryModule`; the individual leaves `GraniteSurveyCommandHostConfiguration` / `GraniteSurveyQueryHostConfiguration` (base seams only, from `GraniteHostConfiguration`); `GraniteSurveyCommandServerConfiguration` / `GraniteSurveyQueryServerConfiguration` are `@Deprecated` aliases. Hosting: individual hosts below, or grouped in the Help hosts (`Microservices/Granite.Help/Claude.md`), which Granite's Kubernetes overlays deploy; the Services `granite-survey-commandhost` / `-queryhost` point at the grouped pods.
 
 ## Hosts and environments
 

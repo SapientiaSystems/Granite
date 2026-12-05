@@ -82,9 +82,7 @@ The server-side implementation:
 - **Platform layer** (`server.platform`):
   - `UserCommandServiceController` — Spring `@RestController` exposing command endpoints under `/user-command-service/`
   - `UserQueryServiceController` — Spring `@RestController` exposing query endpoints under `/user-query-service/`
-  - `PlatformConfiguration` — Base Spring configuration for JPA EntityManagerFactory, UnitOfWork, and synchronization manager
-  - `CommandPlatformConfiguration` — Extends `PlatformConfiguration`; wires command controller and user event sender with Outbox support
-  - `QueryPlatformConfiguration` — Extends `PlatformConfiguration`; wires query controller
+  - Controllers and the user event sender are declared in `server.configuration`: `GraniteUserCommandModule` / `GraniteUserQueryModule`, imported by the host configurations `GraniteUserCommandHostConfiguration` / `GraniteUserQueryHostConfiguration` (or the grouped `GraniteIdentityCommandHostConfiguration` / `GraniteIdentityQueryHostConfiguration`). JPA EntityManagerFactory, UnitOfWork and synchronization manager come from `GraniteHostConfiguration` (Granite.Foundation.Core)
   - Event senders: `OnCommitUserEventSender` (sends after transaction commit), `OutboxEventUserEventSender` (persists to outbox table), `MockUserEventSender` (testing)
 
 #### Granite.User.Client
@@ -98,8 +96,9 @@ REST client and event receiver implementations:
 
 ### Applications
 
-- **UserCommandHost** — Spring Boot application that assembles the command-side stack: `HostConfiguration` imports `ApplicationConfiguration`, `DomainConfiguration`, `CommandPlatformConfiguration`, and `ServiceConfiguration`. Listens on port 8081.
-- **UserQueryHost** — Spring Boot application that assembles the query-side stack: imports `ApplicationConfiguration`, `DomainConfiguration`, `QueryPlatformConfiguration`, and `ServiceConfiguration`.
+- **UserCommandHost** — Spring Boot application whose `HostConfiguration` extends `GraniteUserCommandHostConfiguration`. Listens on port 8083.
+- **UserQueryHost** — `HostConfiguration` extends `GraniteUserQueryHostConfiguration`. Listens on port 8084.
+- Granite's Kubernetes overlays run User inside the grouped Identity hosts (`Granite.Identity.CommandHost`, `Granite.Identity.QueryHost`).
 
 ## Commonly Used Design Patterns
 
@@ -145,7 +144,7 @@ The `IUserEventSender` interface has multiple implementations (`MockUserEventSen
 
 ### Composable Configuration
 
-Spring `@Configuration` classes are composed via `@Import`. A base `PlatformConfiguration` provides shared JPA/UnitOfWork beans, and `CommandPlatformConfiguration` / `QueryPlatformConfiguration` extend it with command- or query-specific beans. `HostConfiguration` at the application level imports and assembles all required configurations.
+Spring `@Configuration` classes are composed via `@Import`. `GraniteHostConfiguration` (Granite.Foundation.Core) provides the shared JPA/UnitOfWork, security and springdoc beans; `GraniteUserCommandModule` / `GraniteUserQueryModule` add User's own beans; a host configuration leaf imports the module and declares the seams. `HostConfiguration` at the application level extends a leaf.
 
 ## REST Endpoints
 
