@@ -14,6 +14,8 @@ import org.modelmapper.Module;
 import org.springdoc.core.properties.SpringDocConfigProperties;
 import org.springdoc.core.providers.ObjectMapperProvider;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.BeanFactory;
+import org.springframework.beans.factory.BeanFactoryAware;
 import org.springframework.beans.factory.config.BeanFactoryPostProcessor;
 import org.springframework.boot.ssl.SslBundles;
 import org.springframework.boot.web.client.RestTemplateBuilder;
@@ -62,7 +64,17 @@ import java.util.List;
     StrataModelResolver.class})
 public abstract
 class GraniteHostConfiguration
+    implements BeanFactoryAware
 {
+    private BeanFactory beanFactory;
+
+    @Override
+    public void
+    setBeanFactory(BeanFactory factory)
+    {
+        beanFactory = factory;
+    }
+
     @Bean
     public BeanFactoryPostProcessor
     beanFactoryPostProcessor()
@@ -86,12 +98,9 @@ class GraniteHostConfiguration
     @Bean
     @SingletonScoped
     public ModelMapper
-    mapper(ObjectProvider<Module> mappingModules)
+    mapper()
     {
-        ModelMapper mapper = new ModelMapper();
-
-        mappingModules.orderedStream().forEach(mapper::registerModule);
-        return configureMapper(mapper);
+        return configureMapper(createMapper(contributions(Module.class)));
     }
 
     @Bean
@@ -118,10 +127,9 @@ class GraniteHostConfiguration
     @Bean
     public SecurityFilterChain
     securityFilterChain(
-        HttpSecurity                          http,
-        JwtDecoder                            jwtDecoder,
-        ObjectProvider<GraniteTokenlessPaths> tokenlessPaths,
-        Environment                           environment)
+        HttpSecurity http,
+        JwtDecoder   jwtDecoder,
+        Environment  environment)
         throws Exception
     {
         return
@@ -130,25 +138,15 @@ class GraniteHostConfiguration
                     http,
                     jwtDecoder,
                     JwtCheckMode.REQUIRED,
-                    collectTokenlessPathPatterns(tokenlessPaths.orderedStream().toList(),environment));
+                    collectTokenlessPathPatterns(contributions(GraniteTokenlessPaths.class),environment));
     }
 
     @Bean
     @SingletonScoped
     public JwtDecoder
-    jwtDecoder(
-        Environment                         environment,
-        ObjectProvider<ILocalJwkSetSource>  localKeys,
-        ObjectProvider<SslBundles>          sslBundles)
+    jwtDecoder(Environment environment,ObjectProvider<SslBundles> sslBundles)
     {
-        GraniteResourceServerSettings settings = GraniteResourceServerSettings.from(environment);
-        GraniteJwtDecoderFactory      factory  = new GraniteJwtDecoderFactory();
-        ILocalJwkSetSource            source   = localKeys.getIfAvailable();
-
-        if (source != null && settings.getJwkSetUri().isEmpty())
-            return factory.create(source.getPublicJwkSet(),settings);
-
-        return factory.create(settings,createJwkSetRestOperations(sslBundles,environment));
+        return createJwtDecoder(environment,contributions(ILocalJwkSetSource.class),sslBundles);
     }
 
     @Bean
@@ -205,6 +203,36 @@ class GraniteHostConfiguration
         return mapper;
     }
 
+    protected List<String>
+    getTokenlessPathPatterns(Environment environment)
+    {
+        return new GraniteJwtCheckSecurity().defaultTokenlessPaths(environment);
+    }
+
+    protected ModelMapper
+    createMapper(List<Module> modules)
+    {
+        ModelMapper mapper = new ModelMapper();
+
+        modules.forEach(mapper::registerModule);
+        return mapper;
+    }
+
+    protected JwtDecoder
+    createJwtDecoder(
+        Environment                environment,
+        List<ILocalJwkSetSource>   localJwkSetSources,
+        ObjectProvider<SslBundles> sslBundles)
+    {
+        GraniteResourceServerSettings settings = GraniteResourceServerSettings.from(environment);
+        GraniteJwtDecoderFactory      factory  = new GraniteJwtDecoderFactory();
+
+        if (!localJwkSetSources.isEmpty() && settings.getJwkSetUri().isEmpty())
+            return factory.create(localJwkSetSources.get(0).getPublicJwkSet(),settings);
+
+        return factory.create(settings,createJwkSetRestOperations(sslBundles,environment));
+    }
+
     protected CommonsRequestLoggingFilter
     createRequestLoggingFilter()
     {
@@ -214,8 +242,7 @@ class GraniteHostConfiguration
     protected List<String>
     collectTokenlessPathPatterns(List<GraniteTokenlessPaths> tokenlessPaths,Environment environment)
     {
-        LinkedHashSet<String> patterns =
-            new LinkedHashSet<>(new GraniteJwtCheckSecurity().defaultTokenlessPaths(environment));
+        LinkedHashSet<String> patterns = new LinkedHashSet<>(getTokenlessPathPatterns(environment));
 
         tokenlessPaths.forEach(paths -> patterns.addAll(paths.patterns()));
         return new ArrayList<>(patterns);
@@ -226,13 +253,19 @@ class GraniteHostConfiguration
     {
         String bundle = environment.getProperty(GraniteResourceServerSettings.SSL_BUNDLE,"");
 
-        if (bundle.isBlank())
+        if (bundle.isBlank() || sslBundles == null)
             return new RestTemplate();
 
         return
             new RestTemplateBuilder()
                 .sslBundle(sslBundles.getObject().getBundle(bundle))
                 .build();
+    }
+
+    private <T> List<T>
+    contributions(Class<T> type)
+    {
+        return beanFactory == null ? List.of() : beanFactory.getBeanProvider(type).orderedStream().toList();
     }
 }
 

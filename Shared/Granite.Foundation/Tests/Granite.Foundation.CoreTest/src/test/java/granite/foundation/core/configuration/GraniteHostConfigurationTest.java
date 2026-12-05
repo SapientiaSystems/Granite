@@ -77,17 +77,37 @@ class GraniteHostConfigurationTest
     public void
     mapperRegistersEveryContributedModule()
     {
-        List<String>              registered = new ArrayList<>();
-        StaticListableBeanFactory factory    = new StaticListableBeanFactory();
-
-        factory.addBean("firstMappingModule",(Module)mapper -> registered.add("first"));
-        factory.addBean("secondMappingModule",(Module)mapper -> registered.add("second"));
-
-        ModelMapper mapper = configuration.mapper(factory.getBeanProvider(Module.class));
+        List<String> registered = new ArrayList<>();
+        ModelMapper  mapper     =
+            configuration.createMapper(
+                List.of(
+                    (Module)modelMapper -> registered.add("first"),
+                    (Module)modelMapper -> registered.add("second")));
 
         assertTrue(registered.containsAll(List.of("first","second")),registered.toString());
         assertEquals(2,registered.size());
         assertTrue(mapper != null);
+    }
+
+    @Test
+    public void
+    tokenlessPathsStartFromOverridableDefaults()
+    {
+        GraniteHostConfiguration extended =
+            new GraniteHostConfiguration()
+            {
+                @Override
+                protected List<String>
+                getTokenlessPathPatterns(org.springframework.core.env.Environment environment)
+                {
+                    List<String> paths = new ArrayList<>(super.getTokenlessPathPatterns(environment));
+
+                    paths.add("/extra");
+                    return paths;
+                }
+            };
+
+        assertTrue(extended.collectTokenlessPathPatterns(List.of(),environment).contains("/extra"));
     }
 
     @Test
@@ -116,13 +136,10 @@ class GraniteHostConfigurationTest
         throws Exception
     {
         StaticListableBeanFactory factory = new StaticListableBeanFactory();
-
-        factory.addBean("localJwkSetSource",(ILocalJwkSetSource)() -> new JWKSet(jwk).toJSONObject());
-
-        JwtDecoder decoder =
-            configuration.jwtDecoder(
+        JwtDecoder                decoder =
+            configuration.createJwtDecoder(
                 environment,
-                factory.getBeanProvider(ILocalJwkSetSource.class),
+                List.of((ILocalJwkSetSource)() -> new JWKSet(jwk).toJSONObject()),
                 factory.getBeanProvider(SslBundles.class));
         Jwt jwt = decoder.decode(sign("granite-session","granite-services"));
 
@@ -138,9 +155,9 @@ class GraniteHostConfigurationTest
         assertThrows(
             IllegalStateException.class,
             () ->
-                configuration.jwtDecoder(
+                configuration.createJwtDecoder(
                     environment,
-                    factory.getBeanProvider(ILocalJwkSetSource.class),
+                    List.of(),
                     factory.getBeanProvider(SslBundles.class)));
     }
 
