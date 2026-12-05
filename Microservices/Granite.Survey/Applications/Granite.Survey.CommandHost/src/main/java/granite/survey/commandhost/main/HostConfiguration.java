@@ -4,12 +4,12 @@
 
 package granite.survey.commandhost.main;
 
-import granite.survey.server.configuration.GraniteSurveyCommandServerConfiguration;
+import granite.survey.server.configuration.GraniteSurveyCommandHostConfiguration;
 import org.springframework.context.annotation.Configuration;
 
 @Configuration
 public
 class HostConfiguration
-    extends GraniteSurveyCommandServerConfiguration {}
+    extends GraniteSurveyCommandHostConfiguration {}
 
 //////////////////////////////////////////////////////////////////////////////

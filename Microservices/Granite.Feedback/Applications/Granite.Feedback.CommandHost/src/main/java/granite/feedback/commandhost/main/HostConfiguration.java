@@ -4,12 +4,12 @@
 
 package granite.feedback.commandhost.main;
 
-import granite.feedback.server.configuration.GraniteFeedbackCommandServerConfiguration;
+import granite.feedback.server.configuration.GraniteFeedbackCommandHostConfiguration;
 import org.springframework.context.annotation.Configuration;
 
 @Configuration
 public
 class HostConfiguration
-    extends GraniteFeedbackCommandServerConfiguration {}
+    extends GraniteFeedbackCommandHostConfiguration {}
 
 //////////////////////////////////////////////////////////////////////////////
