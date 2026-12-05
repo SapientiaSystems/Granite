@@ -4,12 +4,12 @@
 
 package granite.content.queryhost.main;
 
-import granite.content.server.configuration.GraniteContentQueryServerConfiguration;
+import granite.content.server.configuration.GraniteContentQueryHostConfiguration;
 import org.springframework.context.annotation.Configuration;
 
 @Configuration
 public
 class HostConfiguration
-    extends GraniteContentQueryServerConfiguration {}
+    extends GraniteContentQueryHostConfiguration {}
 
 //////////////////////////////////////////////////////////////////////////////

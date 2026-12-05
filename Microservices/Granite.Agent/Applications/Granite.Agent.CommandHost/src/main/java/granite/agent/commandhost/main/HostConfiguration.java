@@ -4,12 +4,12 @@
 
 package granite.agent.commandhost.main;
 
-import granite.agent.server.configuration.GraniteAgentCommandServerConfiguration;
+import granite.agent.server.configuration.GraniteAgentCommandHostConfiguration;
 import org.springframework.context.annotation.Configuration;
 
 @Configuration
 public
 class HostConfiguration
-    extends GraniteAgentCommandServerConfiguration {}
+    extends GraniteAgentCommandHostConfiguration {}
 
 //////////////////////////////////////////////////////////////////////////////
