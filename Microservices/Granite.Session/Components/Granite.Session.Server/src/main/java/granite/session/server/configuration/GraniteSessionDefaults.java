@@ -38,6 +38,7 @@ import granite.session.server.platform.JwtKeyLoader;
 import granite.session.server.platform.OktaKeyLoader;
 import granite.session.server.platform.ServiceTokenClientRequestFilter;
 import granite.session.server.platform.SessionPurgeJob;
+import granite.session.server.platform.SessionSchemaInitializer;
 import jakarta.persistence.EntityManagerFactory;
 import jakarta.ws.rs.client.ClientBuilder;
 import org.apache.logging.log4j.LogManager;
@@ -51,7 +52,6 @@ import org.springframework.core.env.Environment;
 import org.springframework.core.env.Profiles;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.core.io.ResourceLoader;
-import org.springframework.jdbc.datasource.init.ResourceDatabasePopulator;
 import org.springframework.orm.jpa.EntityManagerFactoryInfo;
 import strata.server.spring.unitofwork.ISpringUnitOfWorkManager;
 
@@ -73,9 +73,9 @@ class GraniteSessionDefaults
     schemaInitializer(EntityManagerFactory factory)
     {
         return
-            () ->
-                new ResourceDatabasePopulator(new ClassPathResource("schema.sql"))
-                    .execute(((EntityManagerFactoryInfo)factory).getDataSource());
+            new SessionSchemaInitializer(
+                ((EntityManagerFactoryInfo)factory).getDataSource(),
+                new ClassPathResource("schema.sql"));
     }
 
     public InitializingBean
