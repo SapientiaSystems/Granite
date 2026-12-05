@@ -548,6 +548,30 @@ kubectl -n "$NAMESPACE" rollout status deployment/granite-pgbouncer --timeout=18
 # =============================================================================
 # Deploy system manifest
 # =============================================================================
+RETIRED_HOSTS=(
+    granite-user-commandhost
+    granite-user-queryhost
+    granite-session-commandhost
+    granite-session-queryhost
+    granite-client-commandhost
+    granite-client-queryhost
+    granite-feedback-commandhost
+    granite-feedback-queryhost
+    granite-survey-commandhost
+    granite-survey-queryhost
+    granite-content-commandhost
+    granite-content-queryhost
+    granite-agent-commandhost
+    granite-agent-queryhost
+)
+remove_retired_hosts() {
+    say "Removing the individual hosts replaced by the Identity and Help hosts..." "$CYAN"
+    for host in "${RETIRED_HOSTS[@]}"; do
+        kubectl -n "$NAMESPACE" delete hpa "$host" --ignore-not-found
+        kubectl -n "$NAMESPACE" delete deployment "$host" --ignore-not-found
+    done
+}
+
 if [[ "$DEPLOY_ENV" == "local" || "$DEPLOY_ENV" == "development" ]]; then
     say "Deploying overlay $DEPLOY_ENV with image tag $IMAGE_TAG..." "$CYAN"
     deploy_dir="$KUBERNETES_DIR/.build/deploy-$DEPLOY_ENV-$(date -u +%Y%m%d%H%M%S)"
@@ -569,6 +593,7 @@ if [[ "$DEPLOY_ENV" == "local" || "$DEPLOY_ENV" == "development" ]]; then
     kubectl apply -k "$deploy_dir"
     rm -rf "$deploy_dir"
     trap - EXIT
+    remove_retired_hosts
 
     say "Restarting the Granite deployments in $NAMESPACE..." "$CYAN"
     for dep in $(kubectl -n "$NAMESPACE" get deployments -l system=granite -o jsonpath='{.items[*].metadata.name}'); do
@@ -578,6 +603,7 @@ if [[ "$DEPLOY_ENV" == "local" || "$DEPLOY_ENV" == "development" ]]; then
 else
     say "Deploying overlay $DEPLOY_ENV (image tag $IMAGE_TAG)..." "$CYAN"
     kubectl apply -k "$OVERLAY_DIR"
+    remove_retired_hosts
 fi
 
 # =============================================================================

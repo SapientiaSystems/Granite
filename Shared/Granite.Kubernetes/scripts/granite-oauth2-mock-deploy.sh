@@ -77,21 +77,21 @@ kubectl create secret generic granite-session-okta \
     --dry-run=client -o yaml | kubectl apply -f -
 
 # =============================================================================
-# Point Session and the FrontEndControllers at the mock
+# Point Identity (Session) and the FrontEndControllers at the mock
 # =============================================================================
-if kubectl -n "$NAMESPACE" get deployment granite-session-commandhost >/dev/null 2>&1; then
-    say "Configuring granite-session-commandhost for the mock issuer..." "$CYAN"
-    kubectl -n "$NAMESPACE" patch deployment granite-session-commandhost \
-        --type=strategic --patch-file="$MANIFEST_DIR/session-commandhost-okta-patch.yaml"
-    kubectl -n "$NAMESPACE" set env deployment/granite-session-commandhost GRANITE_SESSION_LOGIN_OKTA_ENABLED-
+if kubectl -n "$NAMESPACE" get deployment granite-identity-commandhost >/dev/null 2>&1; then
+    say "Configuring granite-identity-commandhost for the mock issuer..." "$CYAN"
+    kubectl -n "$NAMESPACE" patch deployment granite-identity-commandhost \
+        --type=strategic --patch-file="$MANIFEST_DIR/identity-commandhost-okta-patch.yaml"
+    kubectl -n "$NAMESPACE" set env deployment/granite-identity-commandhost GRANITE_SESSION_LOGIN_OKTA_ENABLED-
     mock_ip="$(kubectl -n "$NAMESPACE" get service granite-oauth2-mock -o jsonpath='{.spec.clusterIP}')"
-    say "  Mapping oauth2-mock.localhost to $mock_ip inside granite-session-commandhost..." "$GRAY"
+    say "  Mapping oauth2-mock.localhost to $mock_ip inside granite-identity-commandhost..." "$GRAY"
     alias_patch="$(mktemp)"
     printf '{"spec":{"template":{"spec":{"hostAliases":[{"ip":"%s","hostnames":["oauth2-mock.localhost"]}]}}}}' "$mock_ip" > "$alias_patch"
-    kubectl -n "$NAMESPACE" patch deployment granite-session-commandhost --type=merge --patch-file="$alias_patch"
+    kubectl -n "$NAMESPACE" patch deployment granite-identity-commandhost --type=merge --patch-file="$alias_patch"
     rm -f "$alias_patch"
 else
-    say "  granite-session-commandhost not deployed; skipping (re-run after granite-system-deploy.sh)." "$YELLOW"
+    say "  granite-identity-commandhost not deployed; skipping (re-run after granite-system-deploy.sh)." "$YELLOW"
 fi
 for dep in granite-frontendcontroller-userhost granite-frontendcontroller-adminhost; do
     if kubectl -n "$NAMESPACE" get deployment "$dep" >/dev/null 2>&1; then

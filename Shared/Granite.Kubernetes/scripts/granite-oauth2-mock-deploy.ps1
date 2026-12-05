@@ -84,32 +84,32 @@ kubectl create secret generic granite-session-okta `
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
 # =============================================================================
-# Point Session and the FrontEndControllers at the mock
+# Point Identity (Session) and the FrontEndControllers at the mock
 # =============================================================================
-$patchFile = Join-Path $ManifestDir "session-commandhost-okta-patch.yaml"
+$patchFile = Join-Path $ManifestDir "identity-commandhost-okta-patch.yaml"
 
 $ErrorActionPreference = "Continue"
-kubectl -n $Namespace get deployment granite-session-commandhost 2>$null | Out-Null
+kubectl -n $Namespace get deployment granite-identity-commandhost 2>$null | Out-Null
 $sessionExists = ($LASTEXITCODE -eq 0)
 $ErrorActionPreference = "Stop"
 if ($sessionExists) {
-    Write-Host "Configuring granite-session-commandhost for the mock issuer..." -ForegroundColor Cyan
-    kubectl -n $Namespace patch deployment granite-session-commandhost --type=strategic --patch-file="$patchFile"
+    Write-Host "Configuring granite-identity-commandhost for the mock issuer..." -ForegroundColor Cyan
+    kubectl -n $Namespace patch deployment granite-identity-commandhost --type=strategic --patch-file="$patchFile"
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-    kubectl -n $Namespace set env deployment/granite-session-commandhost GRANITE_SESSION_LOGIN_OKTA_ENABLED-
+    kubectl -n $Namespace set env deployment/granite-identity-commandhost GRANITE_SESSION_LOGIN_OKTA_ENABLED-
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
     $mockIp = kubectl -n $Namespace get service granite-oauth2-mock -o jsonpath="{.spec.clusterIP}"
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-    Write-Host "  Mapping oauth2-mock.localhost to $mockIp inside granite-session-commandhost..." -ForegroundColor DarkGray
+    Write-Host "  Mapping oauth2-mock.localhost to $mockIp inside granite-identity-commandhost..." -ForegroundColor DarkGray
     $aliasPatch = [System.IO.Path]::GetTempFileName()
     Set-Content -Path $aliasPatch -Encoding ascii -Value ('{"spec":{"template":{"spec":{"hostAliases":[{"ip":"' + $mockIp + '","hostnames":["oauth2-mock.localhost"]}]}}}}')
-    kubectl -n $Namespace patch deployment granite-session-commandhost --type=merge --patch-file="$aliasPatch"
+    kubectl -n $Namespace patch deployment granite-identity-commandhost --type=merge --patch-file="$aliasPatch"
     $aliasExit = $LASTEXITCODE
     Remove-Item -Force -ErrorAction SilentlyContinue $aliasPatch
     if ($aliasExit -ne 0) { exit $aliasExit }
 }
 else {
-    Write-Host "  granite-session-commandhost not deployed; skipping (re-run after granite-system-deploy.ps1)." -ForegroundColor Yellow
+    Write-Host "  granite-identity-commandhost not deployed; skipping (re-run after granite-system-deploy.ps1)." -ForegroundColor Yellow
 }
 
 foreach ($dep in @("granite-frontendcontroller-userhost","granite-frontendcontroller-adminhost")) {

@@ -643,6 +643,32 @@ if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 # =============================================================================
 # Deploy system manifest
 # =============================================================================
+function Remove-RetiredHosts {
+    $retiredHosts = @(
+        "granite-user-commandhost",
+        "granite-user-queryhost",
+        "granite-session-commandhost",
+        "granite-session-queryhost",
+        "granite-client-commandhost",
+        "granite-client-queryhost",
+        "granite-feedback-commandhost",
+        "granite-feedback-queryhost",
+        "granite-survey-commandhost",
+        "granite-survey-queryhost",
+        "granite-content-commandhost",
+        "granite-content-queryhost",
+        "granite-agent-commandhost",
+        "granite-agent-queryhost"
+    )
+    Write-Host "Removing the individual hosts replaced by the Identity and Help hosts..." -ForegroundColor Cyan
+    foreach ($retiredHost in $retiredHosts) {
+        kubectl -n $Namespace delete hpa $retiredHost --ignore-not-found
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+        kubectl -n $Namespace delete deployment $retiredHost --ignore-not-found
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+    }
+}
+
 function Get-GraniteDeployments {
     $names = kubectl -n $Namespace get deployments -l system=granite -o jsonpath='{.items[*].metadata.name}'
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
@@ -674,6 +700,7 @@ if ($DeployEnv -eq "local" -or $DeployEnv -eq "development") {
     } finally {
         Remove-Item -Recurse -Force $deployDir -ErrorAction SilentlyContinue
     }
+    Remove-RetiredHosts
 
     Write-Host "Restarting the Granite deployments in $Namespace..." -ForegroundColor Cyan
     foreach ($dep in Get-GraniteDeployments) {
@@ -685,6 +712,7 @@ if ($DeployEnv -eq "local" -or $DeployEnv -eq "development") {
     Write-Host "Deploying overlay $DeployEnv (image tag $ImageTag)..." -ForegroundColor Cyan
     kubectl apply -k $OverlayDir
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+    Remove-RetiredHosts
 }
 
 # =============================================================================

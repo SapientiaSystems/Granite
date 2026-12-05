@@ -210,1197 +210,29 @@ spec:
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: granite-user-commandhost
+  name: granite-identity-commandhost
   labels:
-    app: granite-user-commandhost
+    app: granite-identity-commandhost
     system: granite
-    microservice: user
+    microservice: identity
     role: command
 spec:
   selector:
     matchLabels:
-      app: granite-user-commandhost
+      app: granite-identity-commandhost
   template:
     metadata:
       labels:
-        app: granite-user-commandhost
+        app: granite-identity-commandhost
         system: granite
-        microservice: user
+        microservice: identity
         role: command
     spec:
       imagePullSecrets:
         - name: ghcr-registry
       containers:
         - name: commandhost
-          image: ghcr.io/johnliebenau/granite/granite-user-commandhost:unset
-          imagePullPolicy: Always
-          ports:
-            - containerPort: 8083
-          envFrom:
-            - configMapRef:
-                name: granite-environment
-            - secretRef:
-                name: granite-secrets
-          resources:
-            requests:
-              cpu: 250m
-              memory: 512Mi
-            limits:
-              cpu: "1"
-              memory: 1Gi
-          startupProbe:
-            httpGet:
-              path: /user-command-service/health/startup
-              port: 8083
-              scheme: HTTPS
-            initialDelaySeconds: 10
-            periodSeconds: 5
-            failureThreshold: 30
-          readinessProbe:
-            httpGet:
-              path: /user-command-service/health/readiness
-              port: 8083
-              scheme: HTTPS
-            periodSeconds: 10
-          livenessProbe:
-            httpGet:
-              path: /user-command-service/health/liveness
-              port: 8083
-              scheme: HTTPS
-            periodSeconds: 15
----
-apiVersion: v1
-kind: Service
-metadata:
-  name: granite-user-commandhost
-  labels:
-    app: granite-user-commandhost
-spec:
-  type: ClusterIP
-  selector:
-    app: granite-user-commandhost
-  ports:
-    - port: 443
-      targetPort: 8083
-      protocol: TCP
----
-apiVersion: autoscaling/v2
-kind: HorizontalPodAutoscaler
-metadata:
-  name: granite-user-commandhost
-spec:
-  scaleTargetRef:
-    apiVersion: apps/v1
-    kind: Deployment
-    name: granite-user-commandhost
-  minReplicas: 1
-  maxReplicas: 2
-  metrics:
-    - type: Resource
-      resource:
-        name: cpu
-        target:
-          type: Utilization
-          averageUtilization: 80
----
-apiVersion: apps/v1
-kind: Deployment
-metadata:
-  name: granite-user-queryhost
-  labels:
-    app: granite-user-queryhost
-    system: granite
-    microservice: user
-    role: query
-spec:
-  selector:
-    matchLabels:
-      app: granite-user-queryhost
-  template:
-    metadata:
-      labels:
-        app: granite-user-queryhost
-        system: granite
-        microservice: user
-        role: query
-    spec:
-      imagePullSecrets:
-        - name: ghcr-registry
-      containers:
-        - name: queryhost
-          image: ghcr.io/johnliebenau/granite/granite-user-queryhost:unset
-          imagePullPolicy: Always
-          ports:
-            - containerPort: 8084
-          envFrom:
-            - configMapRef:
-                name: granite-environment
-            - secretRef:
-                name: granite-secrets
-          resources:
-            requests:
-              cpu: 250m
-              memory: 512Mi
-            limits:
-              cpu: "1"
-              memory: 1Gi
-          startupProbe:
-            httpGet:
-              path: /user-query-service/health/startup
-              port: 8084
-              scheme: HTTPS
-            initialDelaySeconds: 10
-            periodSeconds: 5
-            failureThreshold: 30
-          readinessProbe:
-            httpGet:
-              path: /user-query-service/health/readiness
-              port: 8084
-              scheme: HTTPS
-            periodSeconds: 10
-          livenessProbe:
-            httpGet:
-              path: /user-query-service/health/liveness
-              port: 8084
-              scheme: HTTPS
-            periodSeconds: 15
----
-apiVersion: v1
-kind: Service
-metadata:
-  name: granite-user-queryhost
-  labels:
-    app: granite-user-queryhost
-spec:
-  type: ClusterIP
-  selector:
-    app: granite-user-queryhost
-  ports:
-    - port: 443
-      targetPort: 8084
-      protocol: TCP
----
-apiVersion: autoscaling/v2
-kind: HorizontalPodAutoscaler
-metadata:
-  name: granite-user-queryhost
-spec:
-  scaleTargetRef:
-    apiVersion: apps/v1
-    kind: Deployment
-    name: granite-user-queryhost
-  minReplicas: 1
-  maxReplicas: 2
-  metrics:
-    - type: Resource
-      resource:
-        name: cpu
-        target:
-          type: Utilization
-          averageUtilization: 80
----
----
-apiVersion: apps/v1
-kind: Deployment
-metadata:
-  name: granite-feedback-commandhost
-  labels:
-    app: granite-feedback-commandhost
-    system: granite
-    microservice: feedback
-    role: command
-spec:
-  selector:
-    matchLabels:
-      app: granite-feedback-commandhost
-  template:
-    metadata:
-      labels:
-        app: granite-feedback-commandhost
-        system: granite
-        microservice: feedback
-        role: command
-    spec:
-      imagePullSecrets:
-        - name: ghcr-registry
-      containers:
-        - name: commandhost
-          image: ghcr.io/johnliebenau/granite/granite-feedback-commandhost:unset
-          imagePullPolicy: Always
-          ports:
-            - containerPort: 8086
-          envFrom:
-            - configMapRef:
-                name: granite-environment
-            - secretRef:
-                name: granite-secrets
-          resources:
-            requests:
-              cpu: 250m
-              memory: 512Mi
-            limits:
-              cpu: "1"
-              memory: 1Gi
-          startupProbe:
-            httpGet:
-              path: /feedback-command-service/health/startup
-              port: 8086
-              scheme: HTTPS
-            initialDelaySeconds: 10
-            periodSeconds: 5
-            failureThreshold: 30
-          readinessProbe:
-            httpGet:
-              path: /feedback-command-service/health/readiness
-              port: 8086
-              scheme: HTTPS
-            periodSeconds: 10
-          livenessProbe:
-            httpGet:
-              path: /feedback-command-service/health/liveness
-              port: 8086
-              scheme: HTTPS
-            periodSeconds: 15
----
-apiVersion: v1
-kind: Service
-metadata:
-  name: granite-feedback-commandhost
-  labels:
-    app: granite-feedback-commandhost
-spec:
-  type: ClusterIP
-  selector:
-    app: granite-feedback-commandhost
-  ports:
-    - port: 443
-      targetPort: 8086
-      protocol: TCP
----
-apiVersion: autoscaling/v2
-kind: HorizontalPodAutoscaler
-metadata:
-  name: granite-feedback-commandhost
-spec:
-  scaleTargetRef:
-    apiVersion: apps/v1
-    kind: Deployment
-    name: granite-feedback-commandhost
-  minReplicas: 1
-  maxReplicas: 2
-  metrics:
-    - type: Resource
-      resource:
-        name: cpu
-        target:
-          type: Utilization
-          averageUtilization: 80
----
-apiVersion: apps/v1
-kind: Deployment
-metadata:
-  name: granite-feedback-queryhost
-  labels:
-    app: granite-feedback-queryhost
-    system: granite
-    microservice: feedback
-    role: query
-spec:
-  selector:
-    matchLabels:
-      app: granite-feedback-queryhost
-  template:
-    metadata:
-      labels:
-        app: granite-feedback-queryhost
-        system: granite
-        microservice: feedback
-        role: query
-    spec:
-      imagePullSecrets:
-        - name: ghcr-registry
-      containers:
-        - name: queryhost
-          image: ghcr.io/johnliebenau/granite/granite-feedback-queryhost:unset
-          imagePullPolicy: Always
-          ports:
-            - containerPort: 8087
-          envFrom:
-            - configMapRef:
-                name: granite-environment
-            - secretRef:
-                name: granite-secrets
-          resources:
-            requests:
-              cpu: 250m
-              memory: 512Mi
-            limits:
-              cpu: "1"
-              memory: 1Gi
-          startupProbe:
-            httpGet:
-              path: /feedback-query-service/health/startup
-              port: 8087
-              scheme: HTTPS
-            initialDelaySeconds: 10
-            periodSeconds: 5
-            failureThreshold: 30
-          readinessProbe:
-            httpGet:
-              path: /feedback-query-service/health/readiness
-              port: 8087
-              scheme: HTTPS
-            periodSeconds: 10
-          livenessProbe:
-            httpGet:
-              path: /feedback-query-service/health/liveness
-              port: 8087
-              scheme: HTTPS
-            periodSeconds: 15
----
-apiVersion: v1
-kind: Service
-metadata:
-  name: granite-feedback-queryhost
-  labels:
-    app: granite-feedback-queryhost
-spec:
-  type: ClusterIP
-  selector:
-    app: granite-feedback-queryhost
-  ports:
-    - port: 443
-      targetPort: 8087
-      protocol: TCP
----
-apiVersion: autoscaling/v2
-kind: HorizontalPodAutoscaler
-metadata:
-  name: granite-feedback-queryhost
-spec:
-  scaleTargetRef:
-    apiVersion: apps/v1
-    kind: Deployment
-    name: granite-feedback-queryhost
-  minReplicas: 1
-  maxReplicas: 2
-  metrics:
-    - type: Resource
-      resource:
-        name: cpu
-        target:
-          type: Utilization
-          averageUtilization: 80
----
-apiVersion: apps/v1
-kind: Deployment
-metadata:
-  name: granite-client-commandhost
-  labels:
-    app: granite-client-commandhost
-    system: granite
-    microservice: client
-    role: command
-spec:
-  selector:
-    matchLabels:
-      app: granite-client-commandhost
-  template:
-    metadata:
-      labels:
-        app: granite-client-commandhost
-        system: granite
-        microservice: client
-        role: command
-    spec:
-      imagePullSecrets:
-        - name: ghcr-registry
-      containers:
-        - name: commandhost
-          image: ghcr.io/johnliebenau/granite/granite-client-commandhost:unset
-          imagePullPolicy: Always
-          ports:
-            - containerPort: 8097
-          envFrom:
-            - configMapRef:
-                name: granite-environment
-            - secretRef:
-                name: granite-secrets
-          resources:
-            requests:
-              cpu: 250m
-              memory: 512Mi
-            limits:
-              cpu: "1"
-              memory: 1Gi
-          startupProbe:
-            httpGet:
-              path: /client-command-service/health/startup
-              port: 8097
-              scheme: HTTPS
-            initialDelaySeconds: 10
-            periodSeconds: 5
-            failureThreshold: 30
-          readinessProbe:
-            httpGet:
-              path: /client-command-service/health/readiness
-              port: 8097
-              scheme: HTTPS
-            periodSeconds: 10
-          livenessProbe:
-            httpGet:
-              path: /client-command-service/health/liveness
-              port: 8097
-              scheme: HTTPS
-            periodSeconds: 15
----
-apiVersion: v1
-kind: Service
-metadata:
-  name: granite-client-commandhost
-  labels:
-    app: granite-client-commandhost
-spec:
-  type: ClusterIP
-  selector:
-    app: granite-client-commandhost
-  ports:
-    - port: 443
-      targetPort: 8097
-      protocol: TCP
----
-apiVersion: autoscaling/v2
-kind: HorizontalPodAutoscaler
-metadata:
-  name: granite-client-commandhost
-spec:
-  scaleTargetRef:
-    apiVersion: apps/v1
-    kind: Deployment
-    name: granite-client-commandhost
-  minReplicas: 1
-  maxReplicas: 2
-  metrics:
-    - type: Resource
-      resource:
-        name: cpu
-        target:
-          type: Utilization
-          averageUtilization: 80
----
-apiVersion: apps/v1
-kind: Deployment
-metadata:
-  name: granite-client-queryhost
-  labels:
-    app: granite-client-queryhost
-    system: granite
-    microservice: client
-    role: query
-spec:
-  selector:
-    matchLabels:
-      app: granite-client-queryhost
-  template:
-    metadata:
-      labels:
-        app: granite-client-queryhost
-        system: granite
-        microservice: client
-        role: query
-    spec:
-      imagePullSecrets:
-        - name: ghcr-registry
-      containers:
-        - name: queryhost
-          image: ghcr.io/johnliebenau/granite/granite-client-queryhost:unset
-          imagePullPolicy: Always
-          ports:
-            - containerPort: 8098
-          envFrom:
-            - configMapRef:
-                name: granite-environment
-            - secretRef:
-                name: granite-secrets
-          resources:
-            requests:
-              cpu: 250m
-              memory: 512Mi
-            limits:
-              cpu: "1"
-              memory: 1Gi
-          startupProbe:
-            httpGet:
-              path: /client-query-service/health/startup
-              port: 8098
-              scheme: HTTPS
-            initialDelaySeconds: 10
-            periodSeconds: 5
-            failureThreshold: 30
-          readinessProbe:
-            httpGet:
-              path: /client-query-service/health/readiness
-              port: 8098
-              scheme: HTTPS
-            periodSeconds: 10
-          livenessProbe:
-            httpGet:
-              path: /client-query-service/health/liveness
-              port: 8098
-              scheme: HTTPS
-            periodSeconds: 15
----
-apiVersion: v1
-kind: Service
-metadata:
-  name: granite-client-queryhost
-  labels:
-    app: granite-client-queryhost
-spec:
-  type: ClusterIP
-  selector:
-    app: granite-client-queryhost
-  ports:
-    - port: 443
-      targetPort: 8098
-      protocol: TCP
----
-apiVersion: autoscaling/v2
-kind: HorizontalPodAutoscaler
-metadata:
-  name: granite-client-queryhost
-spec:
-  scaleTargetRef:
-    apiVersion: apps/v1
-    kind: Deployment
-    name: granite-client-queryhost
-  minReplicas: 1
-  maxReplicas: 2
-  metrics:
-    - type: Resource
-      resource:
-        name: cpu
-        target:
-          type: Utilization
-          averageUtilization: 80
----
----
-apiVersion: apps/v1
-kind: Deployment
-metadata:
-  name: granite-survey-commandhost
-  labels:
-    app: granite-survey-commandhost
-    system: granite
-    microservice: survey
-    role: command
-spec:
-  selector:
-    matchLabels:
-      app: granite-survey-commandhost
-  template:
-    metadata:
-      labels:
-        app: granite-survey-commandhost
-        system: granite
-        microservice: survey
-        role: command
-    spec:
-      imagePullSecrets:
-        - name: ghcr-registry
-      containers:
-        - name: commandhost
-          image: ghcr.io/johnliebenau/granite/granite-survey-commandhost:unset
-          imagePullPolicy: Always
-          ports:
-            - containerPort: 8091
-          envFrom:
-            - configMapRef:
-                name: granite-environment
-            - secretRef:
-                name: granite-secrets
-          resources:
-            requests:
-              cpu: 250m
-              memory: 512Mi
-            limits:
-              cpu: "1"
-              memory: 1Gi
-          startupProbe:
-            httpGet:
-              path: /survey-command-service/health/startup
-              port: 8091
-              scheme: HTTPS
-            initialDelaySeconds: 10
-            periodSeconds: 5
-            failureThreshold: 30
-          readinessProbe:
-            httpGet:
-              path: /survey-command-service/health/readiness
-              port: 8091
-              scheme: HTTPS
-            periodSeconds: 10
-          livenessProbe:
-            httpGet:
-              path: /survey-command-service/health/liveness
-              port: 8091
-              scheme: HTTPS
-            periodSeconds: 15
----
-apiVersion: v1
-kind: Service
-metadata:
-  name: granite-survey-commandhost
-  labels:
-    app: granite-survey-commandhost
-spec:
-  type: ClusterIP
-  selector:
-    app: granite-survey-commandhost
-  ports:
-    - port: 443
-      targetPort: 8091
-      protocol: TCP
----
-apiVersion: autoscaling/v2
-kind: HorizontalPodAutoscaler
-metadata:
-  name: granite-survey-commandhost
-spec:
-  scaleTargetRef:
-    apiVersion: apps/v1
-    kind: Deployment
-    name: granite-survey-commandhost
-  minReplicas: 1
-  maxReplicas: 2
-  metrics:
-    - type: Resource
-      resource:
-        name: cpu
-        target:
-          type: Utilization
-          averageUtilization: 80
----
-apiVersion: apps/v1
-kind: Deployment
-metadata:
-  name: granite-survey-queryhost
-  labels:
-    app: granite-survey-queryhost
-    system: granite
-    microservice: survey
-    role: query
-spec:
-  selector:
-    matchLabels:
-      app: granite-survey-queryhost
-  template:
-    metadata:
-      labels:
-        app: granite-survey-queryhost
-        system: granite
-        microservice: survey
-        role: query
-    spec:
-      imagePullSecrets:
-        - name: ghcr-registry
-      containers:
-        - name: queryhost
-          image: ghcr.io/johnliebenau/granite/granite-survey-queryhost:unset
-          imagePullPolicy: Always
-          ports:
-            - containerPort: 8092
-          envFrom:
-            - configMapRef:
-                name: granite-environment
-            - secretRef:
-                name: granite-secrets
-          resources:
-            requests:
-              cpu: 250m
-              memory: 512Mi
-            limits:
-              cpu: "1"
-              memory: 1Gi
-          startupProbe:
-            httpGet:
-              path: /survey-query-service/health/startup
-              port: 8092
-              scheme: HTTPS
-            initialDelaySeconds: 10
-            periodSeconds: 5
-            failureThreshold: 30
-          readinessProbe:
-            httpGet:
-              path: /survey-query-service/health/readiness
-              port: 8092
-              scheme: HTTPS
-            periodSeconds: 10
-          livenessProbe:
-            httpGet:
-              path: /survey-query-service/health/liveness
-              port: 8092
-              scheme: HTTPS
-            periodSeconds: 15
----
-apiVersion: v1
-kind: Service
-metadata:
-  name: granite-survey-queryhost
-  labels:
-    app: granite-survey-queryhost
-spec:
-  type: ClusterIP
-  selector:
-    app: granite-survey-queryhost
-  ports:
-    - port: 443
-      targetPort: 8092
-      protocol: TCP
----
-apiVersion: autoscaling/v2
-kind: HorizontalPodAutoscaler
-metadata:
-  name: granite-survey-queryhost
-spec:
-  scaleTargetRef:
-    apiVersion: apps/v1
-    kind: Deployment
-    name: granite-survey-queryhost
-  minReplicas: 1
-  maxReplicas: 2
-  metrics:
-    - type: Resource
-      resource:
-        name: cpu
-        target:
-          type: Utilization
-          averageUtilization: 80
----
----
-apiVersion: apps/v1
-kind: Deployment
-metadata:
-  name: granite-agent-commandhost
-  labels:
-    app: granite-agent-commandhost
-    system: granite
-    microservice: agent
-    role: command
-spec:
-  selector:
-    matchLabels:
-      app: granite-agent-commandhost
-  template:
-    metadata:
-      labels:
-        app: granite-agent-commandhost
-        system: granite
-        microservice: agent
-        role: command
-    spec:
-      imagePullSecrets:
-        - name: ghcr-registry
-      containers:
-        - name: commandhost
-          image: ghcr.io/johnliebenau/granite/granite-agent-commandhost:unset
-          imagePullPolicy: Always
-          ports:
-            - containerPort: 8095
-          env:
-            - name: AGENT_SERVICE_CLIENT_SECRET
-              valueFrom:
-                secretKeyRef:
-                  name: granite-agent-service-client
-                  key: secret
-            - name: ANTHROPIC_API_KEY
-              valueFrom:
-                secretKeyRef:
-                  name: granite-agent-claude-api
-                  key: ANTHROPIC_API_KEY
-                  optional: true
-          envFrom:
-            - configMapRef:
-                name: granite-environment
-            - secretRef:
-                name: granite-secrets
-          resources:
-            requests:
-              cpu: 250m
-              memory: 512Mi
-            limits:
-              cpu: "1"
-              memory: 1Gi
-          startupProbe:
-            httpGet:
-              path: /agent-command-service/health/startup
-              port: 8095
-              scheme: HTTPS
-            initialDelaySeconds: 10
-            periodSeconds: 5
-            failureThreshold: 30
-          readinessProbe:
-            httpGet:
-              path: /agent-command-service/health/readiness
-              port: 8095
-              scheme: HTTPS
-            periodSeconds: 10
-          livenessProbe:
-            httpGet:
-              path: /agent-command-service/health/liveness
-              port: 8095
-              scheme: HTTPS
-            periodSeconds: 15
----
-apiVersion: v1
-kind: Service
-metadata:
-  name: granite-agent-commandhost
-  labels:
-    app: granite-agent-commandhost
-spec:
-  type: ClusterIP
-  selector:
-    app: granite-agent-commandhost
-  ports:
-    - port: 443
-      targetPort: 8095
-      protocol: TCP
----
-apiVersion: autoscaling/v2
-kind: HorizontalPodAutoscaler
-metadata:
-  name: granite-agent-commandhost
-spec:
-  scaleTargetRef:
-    apiVersion: apps/v1
-    kind: Deployment
-    name: granite-agent-commandhost
-  minReplicas: 1
-  maxReplicas: 2
-  metrics:
-    - type: Resource
-      resource:
-        name: cpu
-        target:
-          type: Utilization
-          averageUtilization: 80
----
-apiVersion: apps/v1
-kind: Deployment
-metadata:
-  name: granite-agent-queryhost
-  labels:
-    app: granite-agent-queryhost
-    system: granite
-    microservice: agent
-    role: query
-spec:
-  selector:
-    matchLabels:
-      app: granite-agent-queryhost
-  template:
-    metadata:
-      labels:
-        app: granite-agent-queryhost
-        system: granite
-        microservice: agent
-        role: query
-    spec:
-      imagePullSecrets:
-        - name: ghcr-registry
-      containers:
-        - name: queryhost
-          image: ghcr.io/johnliebenau/granite/granite-agent-queryhost:unset
-          imagePullPolicy: Always
-          ports:
-            - containerPort: 8096
-          envFrom:
-            - configMapRef:
-                name: granite-environment
-            - secretRef:
-                name: granite-secrets
-          resources:
-            requests:
-              cpu: 250m
-              memory: 512Mi
-            limits:
-              cpu: "1"
-              memory: 1Gi
-          startupProbe:
-            httpGet:
-              path: /agent-query-service/health/startup
-              port: 8096
-              scheme: HTTPS
-            initialDelaySeconds: 10
-            periodSeconds: 5
-            failureThreshold: 30
-          readinessProbe:
-            httpGet:
-              path: /agent-query-service/health/readiness
-              port: 8096
-              scheme: HTTPS
-            periodSeconds: 10
-          livenessProbe:
-            httpGet:
-              path: /agent-query-service/health/liveness
-              port: 8096
-              scheme: HTTPS
-            periodSeconds: 15
----
-apiVersion: v1
-kind: Service
-metadata:
-  name: granite-agent-queryhost
-  labels:
-    app: granite-agent-queryhost
-spec:
-  type: ClusterIP
-  selector:
-    app: granite-agent-queryhost
-  ports:
-    - port: 443
-      targetPort: 8096
-      protocol: TCP
----
-apiVersion: autoscaling/v2
-kind: HorizontalPodAutoscaler
-metadata:
-  name: granite-agent-queryhost
-spec:
-  scaleTargetRef:
-    apiVersion: apps/v1
-    kind: Deployment
-    name: granite-agent-queryhost
-  minReplicas: 1
-  maxReplicas: 2
-  metrics:
-    - type: Resource
-      resource:
-        name: cpu
-        target:
-          type: Utilization
-          averageUtilization: 80
----
----
-apiVersion: apps/v1
-kind: Deployment
-metadata:
-  name: granite-content-commandhost
-  labels:
-    app: granite-content-commandhost
-    system: granite
-    microservice: content
-    role: command
-spec:
-  selector:
-    matchLabels:
-      app: granite-content-commandhost
-  template:
-    metadata:
-      labels:
-        app: granite-content-commandhost
-        system: granite
-        microservice: content
-        role: command
-    spec:
-      imagePullSecrets:
-        - name: ghcr-registry
-      containers:
-        - name: commandhost
-          image: ghcr.io/johnliebenau/granite/granite-content-commandhost:unset
-          imagePullPolicy: Always
-          ports:
-            - containerPort: 8093
-          envFrom:
-            - configMapRef:
-                name: granite-environment
-            - secretRef:
-                name: granite-secrets
-          resources:
-            requests:
-              cpu: 250m
-              memory: 512Mi
-            limits:
-              cpu: "1"
-              memory: 1Gi
-          startupProbe:
-            httpGet:
-              path: /content-command-service/health/startup
-              port: 8093
-              scheme: HTTPS
-            initialDelaySeconds: 10
-            periodSeconds: 5
-            failureThreshold: 30
-          readinessProbe:
-            httpGet:
-              path: /content-command-service/health/readiness
-              port: 8093
-              scheme: HTTPS
-            periodSeconds: 10
-          livenessProbe:
-            httpGet:
-              path: /content-command-service/health/liveness
-              port: 8093
-              scheme: HTTPS
-            periodSeconds: 15
----
-apiVersion: v1
-kind: Service
-metadata:
-  name: granite-content-commandhost
-  labels:
-    app: granite-content-commandhost
-spec:
-  type: ClusterIP
-  selector:
-    app: granite-content-commandhost
-  ports:
-    - port: 443
-      targetPort: 8093
-      protocol: TCP
----
-apiVersion: autoscaling/v2
-kind: HorizontalPodAutoscaler
-metadata:
-  name: granite-content-commandhost
-spec:
-  scaleTargetRef:
-    apiVersion: apps/v1
-    kind: Deployment
-    name: granite-content-commandhost
-  minReplicas: 1
-  maxReplicas: 2
-  metrics:
-    - type: Resource
-      resource:
-        name: cpu
-        target:
-          type: Utilization
-          averageUtilization: 80
----
-apiVersion: apps/v1
-kind: Deployment
-metadata:
-  name: granite-content-queryhost
-  labels:
-    app: granite-content-queryhost
-    system: granite
-    microservice: content
-    role: query
-spec:
-  selector:
-    matchLabels:
-      app: granite-content-queryhost
-  template:
-    metadata:
-      labels:
-        app: granite-content-queryhost
-        system: granite
-        microservice: content
-        role: query
-    spec:
-      imagePullSecrets:
-        - name: ghcr-registry
-      containers:
-        - name: queryhost
-          image: ghcr.io/johnliebenau/granite/granite-content-queryhost:unset
-          imagePullPolicy: Always
-          ports:
-            - containerPort: 8094
-          envFrom:
-            - configMapRef:
-                name: granite-environment
-            - secretRef:
-                name: granite-secrets
-          resources:
-            requests:
-              cpu: 250m
-              memory: 512Mi
-            limits:
-              cpu: "1"
-              memory: 1Gi
-          startupProbe:
-            httpGet:
-              path: /content-query-service/health/startup
-              port: 8094
-              scheme: HTTPS
-            initialDelaySeconds: 10
-            periodSeconds: 5
-            failureThreshold: 30
-          readinessProbe:
-            httpGet:
-              path: /content-query-service/health/readiness
-              port: 8094
-              scheme: HTTPS
-            periodSeconds: 10
-          livenessProbe:
-            httpGet:
-              path: /content-query-service/health/liveness
-              port: 8094
-              scheme: HTTPS
-            periodSeconds: 15
----
-apiVersion: v1
-kind: Service
-metadata:
-  name: granite-content-queryhost
-  labels:
-    app: granite-content-queryhost
-spec:
-  type: ClusterIP
-  selector:
-    app: granite-content-queryhost
-  ports:
-    - port: 443
-      targetPort: 8094
-      protocol: TCP
----
-apiVersion: autoscaling/v2
-kind: HorizontalPodAutoscaler
-metadata:
-  name: granite-content-queryhost
-spec:
-  scaleTargetRef:
-    apiVersion: apps/v1
-    kind: Deployment
-    name: granite-content-queryhost
-  minReplicas: 1
-  maxReplicas: 2
-  metrics:
-    - type: Resource
-      resource:
-        name: cpu
-        target:
-          type: Utilization
-          averageUtilization: 80
----
-apiVersion: apps/v1
-kind: Deployment
-metadata:
-  name: granite-session-commandhost
-  labels:
-    app: granite-session-commandhost
-    system: granite
-    microservice: session
-    role: command
-spec:
-  selector:
-    matchLabels:
-      app: granite-session-commandhost
-  template:
-    metadata:
-      labels:
-        app: granite-session-commandhost
-        system: granite
-        microservice: session
-        role: command
-    spec:
-      imagePullSecrets:
-        - name: ghcr-registry
-      containers:
-        - name: commandhost
-          image: ghcr.io/johnliebenau/granite/granite-session-commandhost:unset
+          image: ghcr.io/johnliebenau/granite/granite-identity-commandhost:unset
           imagePullPolicy: Always
           env:
             - name: GRANITE_SESSION_JWT_PRIVATE_KEY_LOCATION
@@ -1422,7 +254,7 @@ spec:
               mountPath: /mnt/secrets
               readOnly: true
           ports:
-            - containerPort: 8088
+            - containerPort: 8103
           envFrom:
             - configMapRef:
                 name: granite-environment
@@ -1430,29 +262,29 @@ spec:
                 name: granite-secrets
           resources:
             requests:
-              cpu: 250m
-              memory: 512Mi
+              cpu: 500m
+              memory: 768Mi
             limits:
-              cpu: "1"
-              memory: 1Gi
+              cpu: "2"
+              memory: 1536Mi
           startupProbe:
             httpGet:
-              path: /session-command-service/health/startup
-              port: 8088
+              path: /health/startup
+              port: 8103
               scheme: HTTPS
             initialDelaySeconds: 10
             periodSeconds: 5
             failureThreshold: 30
           readinessProbe:
             httpGet:
-              path: /session-command-service/health/readiness
-              port: 8088
+              path: /health/readiness
+              port: 8103
               scheme: HTTPS
             periodSeconds: 10
           livenessProbe:
             httpGet:
-              path: /session-command-service/health/liveness
-              port: 8088
+              path: /health/liveness
+              port: 8103
               scheme: HTTPS
             periodSeconds: 15
       volumes:
@@ -1460,30 +292,15 @@ spec:
           secret:
             secretName: granite-session-jwt
 ---
-apiVersion: v1
-kind: Service
-metadata:
-  name: granite-session-commandhost
-  labels:
-    app: granite-session-commandhost
-spec:
-  type: ClusterIP
-  selector:
-    app: granite-session-commandhost
-  ports:
-    - port: 443
-      targetPort: 8088
-      protocol: TCP
----
 apiVersion: autoscaling/v2
 kind: HorizontalPodAutoscaler
 metadata:
-  name: granite-session-commandhost
+  name: granite-identity-commandhost
 spec:
   scaleTargetRef:
     apiVersion: apps/v1
     kind: Deployment
-    name: granite-session-commandhost
+    name: granite-identity-commandhost
   minReplicas: 1
   maxReplicas: 2
   metrics:
@@ -1497,32 +314,32 @@ spec:
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: granite-session-queryhost
+  name: granite-identity-queryhost
   labels:
-    app: granite-session-queryhost
+    app: granite-identity-queryhost
     system: granite
-    microservice: session
+    microservice: identity
     role: query
 spec:
   selector:
     matchLabels:
-      app: granite-session-queryhost
+      app: granite-identity-queryhost
   template:
     metadata:
       labels:
-        app: granite-session-queryhost
+        app: granite-identity-queryhost
         system: granite
-        microservice: session
+        microservice: identity
         role: query
     spec:
       imagePullSecrets:
         - name: ghcr-registry
       containers:
         - name: queryhost
-          image: ghcr.io/johnliebenau/granite/granite-session-queryhost:unset
+          image: ghcr.io/johnliebenau/granite/granite-identity-queryhost:unset
           imagePullPolicy: Always
           ports:
-            - containerPort: 8089
+            - containerPort: 8104
           envFrom:
             - configMapRef:
                 name: granite-environment
@@ -1530,31 +347,419 @@ spec:
                 name: granite-secrets
           resources:
             requests:
-              cpu: 250m
-              memory: 512Mi
+              cpu: 500m
+              memory: 768Mi
             limits:
-              cpu: "1"
-              memory: 1Gi
+              cpu: "2"
+              memory: 1536Mi
           startupProbe:
             httpGet:
-              path: /session-query-service/health/startup
-              port: 8089
+              path: /health/startup
+              port: 8104
               scheme: HTTPS
             initialDelaySeconds: 10
             periodSeconds: 5
             failureThreshold: 30
           readinessProbe:
             httpGet:
-              path: /session-query-service/health/readiness
-              port: 8089
+              path: /health/readiness
+              port: 8104
               scheme: HTTPS
             periodSeconds: 10
           livenessProbe:
             httpGet:
-              path: /session-query-service/health/liveness
-              port: 8089
+              path: /health/liveness
+              port: 8104
               scheme: HTTPS
             periodSeconds: 15
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: granite-identity-queryhost
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: granite-identity-queryhost
+  minReplicas: 1
+  maxReplicas: 2
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 80
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: granite-help-commandhost
+  labels:
+    app: granite-help-commandhost
+    system: granite
+    microservice: help
+    role: command
+spec:
+  selector:
+    matchLabels:
+      app: granite-help-commandhost
+  template:
+    metadata:
+      labels:
+        app: granite-help-commandhost
+        system: granite
+        microservice: help
+        role: command
+    spec:
+      imagePullSecrets:
+        - name: ghcr-registry
+      containers:
+        - name: commandhost
+          image: ghcr.io/johnliebenau/granite/granite-help-commandhost:unset
+          imagePullPolicy: Always
+          env:
+            - name: AGENT_SERVICE_CLIENT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: granite-agent-service-client
+                  key: secret
+            - name: ANTHROPIC_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: granite-agent-claude-api
+                  key: ANTHROPIC_API_KEY
+                  optional: true
+          ports:
+            - containerPort: 8101
+          envFrom:
+            - configMapRef:
+                name: granite-environment
+            - secretRef:
+                name: granite-secrets
+          resources:
+            requests:
+              cpu: 500m
+              memory: 768Mi
+            limits:
+              cpu: "2"
+              memory: 1536Mi
+          startupProbe:
+            httpGet:
+              path: /health/startup
+              port: 8101
+              scheme: HTTPS
+            initialDelaySeconds: 10
+            periodSeconds: 5
+            failureThreshold: 30
+          readinessProbe:
+            httpGet:
+              path: /health/readiness
+              port: 8101
+              scheme: HTTPS
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /health/liveness
+              port: 8101
+              scheme: HTTPS
+            periodSeconds: 15
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: granite-help-commandhost
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: granite-help-commandhost
+  minReplicas: 1
+  maxReplicas: 2
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 80
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: granite-help-queryhost
+  labels:
+    app: granite-help-queryhost
+    system: granite
+    microservice: help
+    role: query
+spec:
+  selector:
+    matchLabels:
+      app: granite-help-queryhost
+  template:
+    metadata:
+      labels:
+        app: granite-help-queryhost
+        system: granite
+        microservice: help
+        role: query
+    spec:
+      imagePullSecrets:
+        - name: ghcr-registry
+      containers:
+        - name: queryhost
+          image: ghcr.io/johnliebenau/granite/granite-help-queryhost:unset
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 8102
+          envFrom:
+            - configMapRef:
+                name: granite-environment
+            - secretRef:
+                name: granite-secrets
+          resources:
+            requests:
+              cpu: 500m
+              memory: 768Mi
+            limits:
+              cpu: "2"
+              memory: 1536Mi
+          startupProbe:
+            httpGet:
+              path: /health/startup
+              port: 8102
+              scheme: HTTPS
+            initialDelaySeconds: 10
+            periodSeconds: 5
+            failureThreshold: 30
+          readinessProbe:
+            httpGet:
+              path: /health/readiness
+              port: 8102
+              scheme: HTTPS
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /health/liveness
+              port: 8102
+              scheme: HTTPS
+            periodSeconds: 15
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: granite-help-queryhost
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: granite-help-queryhost
+  minReplicas: 1
+  maxReplicas: 2
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 80
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: granite-user-commandhost
+  labels:
+    app: granite-user-commandhost
+spec:
+  type: ClusterIP
+  selector:
+    app: granite-identity-commandhost
+  ports:
+    - port: 443
+      targetPort: 8103
+      protocol: TCP
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: granite-user-queryhost
+  labels:
+    app: granite-user-queryhost
+spec:
+  type: ClusterIP
+  selector:
+    app: granite-identity-queryhost
+  ports:
+    - port: 443
+      targetPort: 8104
+      protocol: TCP
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: granite-feedback-commandhost
+  labels:
+    app: granite-feedback-commandhost
+spec:
+  type: ClusterIP
+  selector:
+    app: granite-help-commandhost
+  ports:
+    - port: 443
+      targetPort: 8101
+      protocol: TCP
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: granite-feedback-queryhost
+  labels:
+    app: granite-feedback-queryhost
+spec:
+  type: ClusterIP
+  selector:
+    app: granite-help-queryhost
+  ports:
+    - port: 443
+      targetPort: 8102
+      protocol: TCP
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: granite-client-commandhost
+  labels:
+    app: granite-client-commandhost
+spec:
+  type: ClusterIP
+  selector:
+    app: granite-identity-commandhost
+  ports:
+    - port: 443
+      targetPort: 8103
+      protocol: TCP
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: granite-client-queryhost
+  labels:
+    app: granite-client-queryhost
+spec:
+  type: ClusterIP
+  selector:
+    app: granite-identity-queryhost
+  ports:
+    - port: 443
+      targetPort: 8104
+      protocol: TCP
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: granite-survey-commandhost
+  labels:
+    app: granite-survey-commandhost
+spec:
+  type: ClusterIP
+  selector:
+    app: granite-help-commandhost
+  ports:
+    - port: 443
+      targetPort: 8101
+      protocol: TCP
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: granite-survey-queryhost
+  labels:
+    app: granite-survey-queryhost
+spec:
+  type: ClusterIP
+  selector:
+    app: granite-help-queryhost
+  ports:
+    - port: 443
+      targetPort: 8102
+      protocol: TCP
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: granite-agent-commandhost
+  labels:
+    app: granite-agent-commandhost
+spec:
+  type: ClusterIP
+  selector:
+    app: granite-help-commandhost
+  ports:
+    - port: 443
+      targetPort: 8101
+      protocol: TCP
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: granite-agent-queryhost
+  labels:
+    app: granite-agent-queryhost
+spec:
+  type: ClusterIP
+  selector:
+    app: granite-help-queryhost
+  ports:
+    - port: 443
+      targetPort: 8102
+      protocol: TCP
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: granite-content-commandhost
+  labels:
+    app: granite-content-commandhost
+spec:
+  type: ClusterIP
+  selector:
+    app: granite-help-commandhost
+  ports:
+    - port: 443
+      targetPort: 8101
+      protocol: TCP
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: granite-content-queryhost
+  labels:
+    app: granite-content-queryhost
+spec:
+  type: ClusterIP
+  selector:
+    app: granite-help-queryhost
+  ports:
+    - port: 443
+      targetPort: 8102
+      protocol: TCP
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: granite-session-commandhost
+  labels:
+    app: granite-session-commandhost
+spec:
+  type: ClusterIP
+  selector:
+    app: granite-identity-commandhost
+  ports:
+    - port: 443
+      targetPort: 8103
+      protocol: TCP
 ---
 apiVersion: v1
 kind: Service
@@ -1565,30 +770,11 @@ metadata:
 spec:
   type: ClusterIP
   selector:
-    app: granite-session-queryhost
+    app: granite-identity-queryhost
   ports:
     - port: 443
-      targetPort: 8089
+      targetPort: 8104
       protocol: TCP
----
-apiVersion: autoscaling/v2
-kind: HorizontalPodAutoscaler
-metadata:
-  name: granite-session-queryhost
-spec:
-  scaleTargetRef:
-    apiVersion: apps/v1
-    kind: Deployment
-    name: granite-session-queryhost
-  minReplicas: 1
-  maxReplicas: 2
-  metrics:
-    - type: Resource
-      resource:
-        name: cpu
-        target:
-          type: Utilization
-          averageUtilization: 80
 ---
 apiVersion: apps/v1
 kind: Deployment
