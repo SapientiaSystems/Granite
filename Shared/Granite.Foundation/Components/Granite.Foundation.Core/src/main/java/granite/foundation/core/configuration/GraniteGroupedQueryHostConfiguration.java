@@ -1,11 +1,14 @@
 //////////////////////////////////////////////////////////////////////////////
-// GraniteQueryHostConfiguration.java
+// GraniteGroupedQueryHostConfiguration.java
 //////////////////////////////////////////////////////////////////////////////
 
 package granite.foundation.core.configuration;
 
+import org.springframework.context.annotation.Configuration;
+
+@Configuration
 public abstract
-class GraniteQueryHostConfiguration
+class GraniteGroupedQueryHostConfiguration
     extends GraniteHostConfiguration {}
 
 //////////////////////////////////////////////////////////////////////////////
