@@ -4,7 +4,7 @@
 
 package granite.client.server.platform;
 
-import granite.client.server.configuration.AbstractGraniteClientServerConfiguration;
+import granite.client.server.configuration.GraniteClientCommandHostConfiguration;
 import granite.client.service.requestreply.IClientCommandService;
 import granite.client.service.requestreply.RotateOwnClientSecretReply;
 import granite.client.service.requestreply.RotateOwnClientSecretRequest;
@@ -63,12 +63,7 @@ class ClientSecurityChainTestConfiguration
         throws Exception
     {
         return
-            new AbstractGraniteClientServerConfiguration()
-            {
-                @Override
-                protected String
-                getServicePathPattern() { return "/client-command-service/**"; }
-            }
+            new GraniteClientCommandHostConfiguration()
                 .securityFilterChain(http,decoder,environment);
     }
 

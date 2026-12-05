@@ -8,7 +8,6 @@ import org.springframework.beans.factory.config.BeanFactoryPostProcessor;
 import org.springframework.context.annotation.*;
 import org.springframework.transaction.annotation.EnableTransactionManagement;
 import org.springframework.web.context.request.RequestScope;
-import granite.user.server.platform.PlatformConfiguration;
 import strata.foundation.core.configuration.IConfiguration;
 import strata.foundation.core.inject.ApplicationConfigurationProvider;
 import strata.foundation.spring.inject.SingletonScoped;
@@ -16,7 +15,7 @@ import strata.foundation.spring.inject.SingletonScoped;
 @Configuration
 @EnableTransactionManagement
 @PropertySource({"classpath:application.properties","classpath:application-local.properties"})
-@Import({DomainConfiguration.class,PlatformConfiguration.class})
+@Import({DomainConfiguration.class,DomainTestPlatformConfiguration.class})
 public
 class TestConfiguration
 {

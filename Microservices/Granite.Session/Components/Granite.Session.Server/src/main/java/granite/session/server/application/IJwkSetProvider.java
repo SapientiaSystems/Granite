@@ -4,12 +4,16 @@
 
 package granite.session.server.application;
 
+import granite.foundation.core.configuration.ILocalJwkSetSource;
+
 import java.util.List;
 import java.util.Map;
 
 public
 interface IJwkSetProvider
+    extends ILocalJwkSetSource
 {
+    @Override
     Map<String,Object>
     getPublicJwkSet();
 

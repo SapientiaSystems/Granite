@@ -4,12 +4,12 @@
 
 package granite.session.commandhost.main;
 
-import granite.session.server.configuration.GraniteSessionCommandServerConfiguration;
+import granite.session.server.configuration.GraniteSessionCommandHostConfiguration;
 import org.springframework.context.annotation.Configuration;
 
 @Configuration
 public
 class HostConfiguration
-    extends GraniteSessionCommandServerConfiguration {}
+    extends GraniteSessionCommandHostConfiguration {}
 
 //////////////////////////////////////////////////////////////////////////////

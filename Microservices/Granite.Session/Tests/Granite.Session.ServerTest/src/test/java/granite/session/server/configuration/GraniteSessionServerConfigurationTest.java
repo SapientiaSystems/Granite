@@ -18,6 +18,7 @@ import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
 import org.modelmapper.ModelMapper;
 import org.springdoc.core.models.GroupedOpenApi;
+import org.springframework.core.env.Environment;
 import org.springframework.aop.scope.ScopedObject;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
 import org.springframework.mock.env.MockEnvironment;
@@ -45,7 +46,7 @@ class GraniteSessionServerConfigurationTest
     {
         for (String profile : new String[] {"local","development","test"})
         {
-            List<String> paths = new GraniteSessionQueryServerConfiguration().getTokenlessPathPatterns(environment(profile));
+            List<String> paths = new GraniteSessionQueryServerConfiguration() { List<String> tokenless(Environment e) { return getTokenlessPathPatterns(e); } }.tokenless(environment(profile));
 
             assertTrue(paths.containsAll(SWAGGER_PATHS),profile);
         }
@@ -55,7 +56,7 @@ class GraniteSessionServerConfigurationTest
     public void
     testSwaggerPathsAreNotPublicInProduction()
     {
-        List<String> paths = new GraniteSessionQueryServerConfiguration().getTokenlessPathPatterns(environment("production"));
+        List<String> paths = new GraniteSessionQueryServerConfiguration() { List<String> tokenless(Environment e) { return getTokenlessPathPatterns(e); } }.tokenless(environment("production"));
 
         for (String path : SWAGGER_PATHS)
             assertFalse(paths.contains(path),path);
@@ -65,7 +66,7 @@ class GraniteSessionServerConfigurationTest
     public void
     testCommandSideTokenlessPathsIncludeResolveSession()
     {
-        List<String> paths = new GraniteSessionCommandServerConfiguration().getTokenlessPathPatterns(environment("production"));
+        List<String> paths = new GraniteSessionCommandServerConfiguration() { List<String> tokenless(Environment e) { return getTokenlessPathPatterns(e); } }.tokenless(environment("production"));
 
         assertTrue(
             paths.containsAll(
@@ -86,8 +87,8 @@ class GraniteSessionServerConfigurationTest
     testQuerySidePublicPathsExcludeResolveSession()
     {
         assertFalse(
-            new GraniteSessionQueryServerConfiguration()
-                .getTokenlessPathPatterns(environment("production"))
+            new GraniteSessionQueryServerConfiguration() { List<String> tokenless(Environment e) { return getTokenlessPathPatterns(e); } }
+                .tokenless(environment("production"))
                 .contains("/session-command-service/resolve-session"));
     }
 

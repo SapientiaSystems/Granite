@@ -4,12 +4,12 @@
 
 package granite.user.queryhost.main;
 
-import granite.user.server.configuration.GraniteUserQueryServerConfiguration;
+import granite.user.server.configuration.GraniteUserQueryHostConfiguration;
 import org.springframework.context.annotation.Configuration;
 
 @Configuration
 public
 class HostConfiguration
-    extends GraniteUserQueryServerConfiguration {}
+    extends GraniteUserQueryHostConfiguration {}
 
 //////////////////////////////////////////////////////////////////////////////

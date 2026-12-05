@@ -18,6 +18,7 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.modelmapper.ModelMapper;
 import org.springdoc.core.models.GroupedOpenApi;
+import org.springframework.core.env.Environment;
 import org.springframework.aop.scope.ScopedObject;
 import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
@@ -142,7 +143,7 @@ class GraniteUserServerConfigurationTest
     {
         for (String profile : new String[] {"local","development","test"})
         {
-            List<String> paths = new GraniteUserQueryServerConfiguration().getTokenlessPathPatterns(environment(profile));
+            List<String> paths = new GraniteUserQueryServerConfiguration() { List<String> tokenless(Environment e) { return getTokenlessPathPatterns(e); } }.tokenless(environment(profile));
 
             assertTrue(paths.containsAll(SWAGGER_PATHS),profile);
         }
@@ -152,7 +153,7 @@ class GraniteUserServerConfigurationTest
     public void
     testSwaggerPathsAreNotPublicInProduction()
     {
-        List<String> paths = new GraniteUserQueryServerConfiguration().getTokenlessPathPatterns(environment("production"));
+        List<String> paths = new GraniteUserQueryServerConfiguration() { List<String> tokenless(Environment e) { return getTokenlessPathPatterns(e); } }.tokenless(environment("production"));
 
         for (String path : SWAGGER_PATHS)
             assertFalse(paths.contains(path),path);
