@@ -76,6 +76,12 @@ includeBuild('Microservices/Granite.Content') {
     }
 }
 
+includeBuild('Microservices/Granite.Help') {
+    dependencySubstitution {
+        substitute module('granite.help:granite-help-server') using project(':Components:Granite.Help.Server')
+    }
+}
+
 includeBuild('Shared/Granite.Foundation') {
     dependencySubstitution {
         substitute module('granite.foundation:granite-foundation-core') using project(':Components:Granite.Foundation.Core')
