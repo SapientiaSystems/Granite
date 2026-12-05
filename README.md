@@ -39,6 +39,8 @@ Browser ──► Ingress ──► Granite.Web.AppHost / ClientHost (static app
                             └──► application paths (configureApplicationRoutes)
 
 Services ──► PgBouncer (granite-pgbouncer, 100 server connections) ──► PostgreSQL (one database per environment)
+          local: command hosts ──► granite-db-rw-local ──► CloudNativePG primary
+                 query hosts   ──► granite-db-ro-local ──► CloudNativePG replica (synchronous remote_apply)
 Outbox   ──► Kafka
 Session  ──► Okta
 ```
@@ -53,7 +55,7 @@ Session  ──► Okta
 | Gateway to Session `resolve-session` and revocation check | direct |
 | Gateway and hosts to Session JWKS | direct |
 | Session to Okta; services to Kafka | direct |
-| Services to PostgreSQL | through PgBouncer (`granite-pgbouncer`) |
+| Services to PostgreSQL | through PgBouncer (`granite-pgbouncer`); `local`: CloudNativePG Poolers `granite-db-rw-local` (commands) and `granite-db-ro-local` (queries) |
 
 The detailed security model (tokenless paths, production Ingress, rate limits) is in [CLAUDE.md](CLAUDE.md#security-split-and-call-routing).
 
@@ -107,7 +109,7 @@ The React 19 / Mantine front end: published components (`granite.web.authenticat
 
 ### Granite.Kubernetes
 
-Kustomize base and overlays (`local`, `development`, `test`, `production`), one namespace per environment (`granite-local`, `granite-dev`, `granite-test`, `granite-prod`), the PgBouncer connection pool in front of PostgreSQL (`Shared/Granite.Kubernetes/pgbouncer/<env>`, transaction pooling, 100 server connections, applied by `granite-system-deploy`), and the build, deploy, tag and monitoring scripts under `Shared/Granite.Kubernetes/scripts`. See [Shared/Granite.Kubernetes/IMAGE-TAGGING.md](Shared/Granite.Kubernetes/IMAGE-TAGGING.md).
+Kustomize base and overlays (`local`, `development`, `test`, `production`), one namespace per environment (`granite-local`, `granite-dev`, `granite-test`, `granite-prod`), the PgBouncer connection pool in front of PostgreSQL (`Shared/Granite.Kubernetes/pgbouncer/<env>`, transaction pooling, 100 server connections, applied by `granite-system-deploy`), the local CloudNativePG cluster `granite-db` with a write primary and a RAM-cached read replica (`Shared/Granite.Kubernetes/database/<env>`, see "Local database (CloudNativePG)" in `CLAUDE.md`), and the build, deploy, tag and monitoring scripts under `Shared/Granite.Kubernetes/scripts`. See [Shared/Granite.Kubernetes/IMAGE-TAGGING.md](Shared/Granite.Kubernetes/IMAGE-TAGGING.md).
 
 ## REST Endpoints
 
