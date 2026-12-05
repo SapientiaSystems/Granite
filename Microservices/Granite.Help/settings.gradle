@@ -33,6 +33,10 @@ rootProject.name = 'Granite.Help'
 
 // Applications
 include 'Applications:Granite.Help.CommandHost'
+include 'Applications:Granite.Help.QueryHost'
 
 // Components
 include 'Components:Granite.Help.Server'
+
+// Tests
+include 'Tests:Granite.Help.ServerTest'

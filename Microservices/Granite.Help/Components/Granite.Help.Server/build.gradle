@@ -40,4 +40,6 @@ dependencies {
     api "granite.foundation:granite-foundation-core:$system_version"
     api "granite.feedback:granite-feedback-server:$system_version"
     api "granite.survey:granite-survey-server:$system_version"
+    api "granite.content:granite-content-server:$system_version"
+    api "granite.agent:granite-agent-server:$system_version"
 }
