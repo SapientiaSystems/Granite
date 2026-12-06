@@ -2,7 +2,7 @@
 
 ## Overview
 
-Granite.SystemDescriptor stores the systemdescriptor users send from the Help view (**Provide SystemDescriptor**): defects, problems, suggestions and kudos, each with its type-specific fields. Administrators review it in the SystemDescriptor grid and move each record through the status `NEW → SENT → RECEIVED`, with free-form `notes`. `markSystemDescriptorSent` and `markSystemDescriptorReceived` exist for a future `SystemDescriptorExporter` that forwards systemdescriptor to a team or tracker (not part of Granite yet). The service mirrors Granite.User: CQRS hosts, Service/Server/Client components (Java and TypeScript), entry configurations with seams, and `SystemDescriptorEvent`s published through the Transactional Outbox (topic `granite.systemdescriptorevent.avro`).
+Granite.SystemDescriptor describes the running system and reports its live status. The description is **discovered from Kubernetes**: the command side reads the namespace's Deployments, HPAs, Services, Ingresses and CloudNativePG `Cluster`/`Pooler` resources and stores the result as one `SystemDescriptor` snapshot per namespace, at startup and when an administrator asks for a rediscovery. The query side returns the snapshot and, on demand, checks the live state of every element (pods, readiness, database instances, replication lag, connections, pooler load). It backs the Home view's System sub-view. CQRS hosts, Service/Server/Client components (Java and TypeScript) and `SystemDescriptorEvent`s through the Transactional Outbox (topic `granite.systemdescriptorevent.avro.<env>`) follow the other services.
 
 ## Project Structure
 
@@ -13,41 +13,47 @@ Granite.SystemDescriptor/
 │   └── Granite.SystemDescriptor.QueryHost/     # port 8106, /systemdescriptor-query-service
 ├── Components/
 │   ├── Granite.SystemDescriptor.Service/       # contracts, DTOs, SystemDescriptorEvent.avsc, TS mirror (granite.systemdescriptor.service)
-│   ├── Granite.SystemDescriptor.Server/        # domain, application, platform, configuration
+│   ├── Granite.SystemDescriptor.Server/        # domain, application, platform (Kubernetes discovery and status), configuration
 │   └── Granite.SystemDescriptor.Client/        # REST clients (Java + TS granite.systemdescriptor.client), Kafka receivers
 └── Tests/
     ├── Granite.SystemDescriptor.ServiceTest/   # SystemDescriptorServiceTest fixture
-    ├── Granite.SystemDescriptor.ServerTest/    # H2 server test, domain test
+    ├── Granite.SystemDescriptor.ServerTest/    # H2 server test, domain, assembler and status tests
     ├── Granite.SystemDescriptor.ClientTest/    # fixture against live hosts (IntegrationStage)
     └── Granite.SystemDescriptor.TestSuite/
 ```
 
-## Contract (Granite.SystemDescriptor.Service)
+## Domain (flat descriptors)
 
-- `SystemDescriptorType` `DEFECT | PROBLEM | SUGGESTION | KUDOS`; `SystemDescriptorStatus` `NEW | SENT | RECEIVED`.
-- `SystemDescriptorData {systemdescriptorId, userId, type, summary, details: Map<String,String>, status, notes, created, updated, sent, received}`. The `details` keys are the web form's fields (`stepsToReproduce`, `expectedBehavior`, `actualBehavior`; `description`, `impact`, `workaround`; `description`, `expectedBenefit`; `whatYouLike`, `additionalComments`).
-- Commands (`ISystemDescriptorCommandService`, `/systemdescriptor-command-service/`):
+- `SystemDescriptor` (`AbstractEntityAndDomainEventSource`, table `SystemDescriptor`): `systemKey` (the namespace, unique), `environment` (`DEPLOY_ENV`), `discovered`, `kubernetes` (whether the API answered), `version`, and three sets stored as JSON `TEXT` columns through `FrontEndDescriptorSetConverter`, `ServiceDescriptorSetConverter` and `DatabaseDescriptorSetConverter`. `rediscover(current)` always moves `discovered` and replaces the sets only when their content changed; it returns whether it did (only then `SystemDescriptorUpdated` is raised).
+- `FrontEndDescriptor` and `ServiceDescriptor`: `name`, `displayName`, `deployment`, `image`, `minReplicas`, `maxReplicas` (from the HPA, else `spec.replicas`), `selector`, `healthPath`, `port`, `scheme` (the readiness probe); front ends add `application` and `hosts` (Ingress hosts), services add `role` (`ServiceRole` `COMMAND|QUERY|GATEWAY|FRONTENDCONTROLLER|OUTBOX`), `hostedServices` (the logical services whose Kubernetes Services select the pods, for example `user`, `session`, `client`) and `grouped`.
+- `DatabaseDescriptor`: `name`, `displayName`, `type` (`DatabaseType` `CNPG_CLUSTER|POOLER|EXTERNAL`), `endpoint`, `database`, `access` (`READ_WRITE|READ_ONLY`), `instances`, `cluster` (a pooler's cluster), `maxConnections`.
+
+## Contract (Granite.SystemDescriptor.Service)
 
 | Endpoint | Request → Reply | Behavior |
 |---|---|---|
-| `POST /create-systemdescriptor` | `CreateSystemDescriptorRequest {systemdescriptor: CreateSystemDescriptorData {userId, type, summary, details}}` → `CreateSystemDescriptorReply {createdSystemDescriptor}` | `userId`, `type` and a non-blank summary (at most 512 characters) are required; status `NEW` |
-| `POST /update-systemdescriptors` | `UpdateSystemDescriptorsRequest {systemdescriptor: List<UpdateSystemDescriptorData {systemdescriptorId, status, notes}>}` → plural reply | admin change: any status (stamping `sent`/`received` the first time), notes replaced |
-| `POST /mark-systemdescriptor-sent` | `MarkSystemDescriptorSentRequest {systemdescriptorIds}` → plural reply | only `NEW` records; others fail |
-| `POST /mark-systemdescriptor-received` | `MarkSystemDescriptorReceivedRequest {systemdescriptorIds}` → plural reply | only `SENT` records; others fail |
+| `POST /systemdescriptor-command-service/discover-system-descriptor` | `DiscoverSystemDescriptorRequest` → `DiscoverSystemDescriptorReply {descriptor, changed}` | discovers the namespace and creates or updates the snapshot |
+| `POST /systemdescriptor-query-service/get-system-descriptor` | `GetSystemDescriptorRequest` → `GetSystemDescriptorReply {descriptor}` | the stored snapshot; fails when none was discovered yet |
+| `POST /systemdescriptor-query-service/check-system-status` | `CheckSystemStatusRequest` → `CheckSystemStatusReply {descriptor, status}` | the snapshot (or a live discovery when none is stored) and its live `SystemStatusData` |
 
-  Plural replies carry `requestedSystemDescriptorIds`, `failedSystemDescriptorIds` and `updatedSystemDescriptor`; `success` only when nothing failed. Every change fires `SystemDescriptorCreated`/`SystemDescriptorUpdated` → `SystemDescriptorEvent` in the outbox.
-- Queries (`ISystemDescriptorQueryService`, `/systemdescriptor-query-service/`): `POST /find-systemdescriptor-by-ids` (`FindSystemDescriptorByIdsRequest {systemdescriptorIds}`), `POST /find-all-systemdescriptor` (`FindAllSystemDescriptorRequest {statuses}`; empty = all), newest first.
+`SystemStatusData {checked, kubernetesAvailable, descriptorVersion, state, appeared, disappeared, frontends, services: List<WorkloadStatusData>, databases: List<DatabaseStatusData>}`. `WorkloadStatusData {name, state, minReplicas, maxReplicas, desired, current, ready, pods: List<PodStatusData {name, phase, ready, restarts, started, node, readiness}>}`. `DatabaseStatusData {name, type, state, connections, maxConnections, instances: List<DatabaseInstanceStatusData {pod, role (PRIMARY|REPLICA|POOLER), ready, lagMs}>, connectionCounts: List<ConnectionCountData {user, application, state, count}>, pooler: PoolerStatsData {clientsActive, clientsWaiting, serversActive, serversIdle}}`. `ElementState` is `UP|DEGRADED|DOWN|UNKNOWN`: a workload is `DOWN` without ready pods and `DEGRADED` below its desired count; a cluster is `DOWN` without a ready primary and `DEGRADED` below its instances; a pooler likewise; the system is `UP` when everything is, `DOWN` when everything is down, `UNKNOWN` when nothing could be checked, otherwise `DEGRADED`. `appeared`/`disappeared` list elements live now but not in the snapshot and the reverse.
 
 ## Server
 
-- `domain`: `SystemDescriptor` (`AbstractEntityAndDomainEventSource`; `changeStatus(status,at)`, `canMarkSent()`, `canMarkReceived()`), `SystemDescriptor.orm.xml` (table `SystemDescriptor`, `details` as JSON TEXT via `StringMapConverter`), `ISystemDescriptorRepository`/`SystemDescriptorRepository`, domain events.
-- `application`: `SystemDescriptorCommandService`, `SystemDescriptorQueryService`, `MappingModule` (explicit `SystemDescriptor → SystemDescriptorData` converter), `ApplicationConfiguration`.
-- `platform`: controllers, `OutboxEventSystemDescriptorEventSender`.
-- `configuration`: `GraniteSystemDescriptorCommandModule` (controller, `systemdescriptorEventSender(IOutboxEventRepository)`, mapping `Module`, OpenAPI group `systemdescriptorCommandOpenApi()`) and `GraniteSystemDescriptorQueryModule`; the individual leaves `GraniteSystemDescriptorCommandHostConfiguration` / `GraniteSystemDescriptorQueryHostConfiguration` (no seams of their own; the base seams `configuration(Environment)`, `mapper()`/`configureMapper(ModelMapper)`, `clock()`, `securityFilterChain` (JWT check, `REQUIRED`), `jwtDecoder`, `getTokenlessPathPatterns(Environment)` and `createJwkSetRestOperations(...)` come from `GraniteHostConfiguration`); `GraniteSystemDescriptorCommandServerConfiguration` / `GraniteSystemDescriptorQueryServerConfiguration` are `@Deprecated` aliases. The `openApi()` seam is removed. Hosting: individual hosts below, or grouped in the Help hosts (`Microservices/Granite.Help/Claude.md`), which Granite's Kubernetes overlays deploy; the Services `granite-systemdescriptor-commandhost` / `-queryhost` point at the grouped pods.
+- `domain`: the entity, descriptors, converters, `ISystemDescriptorRepository.findBySystemKey`, domain events.
+- `application`: `SystemDescriptorCommandService`, `SystemDescriptorQueryService`, `MappingModule`, and the ports `ISystemDiscoverer` (`getSystemKey()`, `discover()`) and `ISystemStatusChecker` (`check(snapshot)`).
+- `platform`:
+  - `KubernetesInventoryReader` (fabric8 `kubernetes-client` 7.9.0 with the JDK HTTP client; in-cluster ServiceAccount or the local kubeconfig; no retries, `granite.systemdescriptor.timeout` default `PT2S`) reads the namespace into a `KubernetesInventory`; any API failure gives an unavailable inventory, and missing CloudNativePG CRDs give no clusters.
+  - `SystemDescriptorAssembler` turns an inventory into a `SystemDescriptor`: Deployments labelled `system=granite` with a `microservice` label (`web` are front ends), CNPG clusters and poolers, the legacy `granite-pgbouncer`, and, when no cluster exists, the external writer and reader from `granite.systemdescriptor.databases.writer`/`.reader` (`host[:port]/database`; the `test` and `production` profiles set them from `DB_HOST`/`DB_READER_HOST`).
+  - `KubernetesSystemStatusChecker` reads the inventory again, scrapes the CloudNativePG exporters on each pod (`http://<podIP>:9187/metrics` for instances: `cnpg_backends_total`, `cnpg_pg_replication_lag`, `cnpg_pg_settings_setting{name="max_connections"}`; `:9127/metrics` for poolers: `cnpg_pgbouncer_pools_{cl_active,cl_waiting,sv_active,sv_idle}` for the pooler's database) in parallel (`HttpMetricsReader`, `MetricSample` parses the Prometheus text), and probes external databases with a short JDBC connection (`JdbcExternalDatabaseProbe`: `pg_stat_activity` counts, `max_connections`, `pg_is_in_recovery()`, with the host's datasource credentials). `SystemStatusAssembler` combines it all; a missing metric leaves that figure null.
+  - `SystemDescriptorSynchronizer` discovers once when the command context starts. `PlatformConfiguration` provides `SystemDescriptorSettings` (from the `Environment`), the reader, the discoverer and the checker; both modules import it.
+- `configuration`: `GraniteSystemDescriptorCommandModule` (controller, event sender, synchronizer, mapping module, OpenAPI group `SystemDescriptor`) and `GraniteSystemDescriptorQueryModule`; individual leaves `GraniteSystemDescriptor{Command,Query}HostConfiguration` with no seams of their own, deprecated `...ServerConfiguration` aliases. Grouped hosting: the Help hosts (`Microservices/Granite.Help/Claude.md`).
 
-## Hosts and environments
+Properties: `granite.systemdescriptor.kubernetes.enabled` (default `true`; tests set `false`), `granite.systemdescriptor.namespace` (default: the client's namespace), `granite.systemdescriptor.databases.writer`/`.reader`, `granite.systemdescriptor.metrics.instance-port` (9187), `.pooler-port` (9127), `granite.systemdescriptor.timeout`.
 
-Both hosts serve HTTPS with the `granite-services` bundle and validate Session JWTs (`granite.security.jwt.jwk-set-uri`). They use the shared database of each environment (`granite-db-local`, `granite-db-dev`, `granite-db-test`, `granite-db-prod`; see the root CLAUDE.md); `test` and `production` use `ddl-auto=validate`, so the `SystemDescriptor` table must exist before rollout. The Gateway authorizes `/systemdescriptor-query-service/**` for users readers and `/systemdescriptor-command-service/**` for `ROLE_ADMIN` (`SCOPE_internal` only in `production`). The FEC calls both through the Gateway with its service token: the Help view's Provide SystemDescriptor (any signed-in user, stamped with the caller) and the SystemDescriptor review grid (`granite.web.systemdescriptor`).
+## Hosts, security and Kubernetes
+
+Both hosts serve HTTPS with the `granite-services` bundle and validate Session JWTs. They use the shared database; `test` and `production` use `ddl-auto=validate`, so create the `SystemDescriptor` table (columns as in `SystemDescriptor.orm.xml`, the three sets as `TEXT`) before rollout. The Gateway authorizes `/systemdescriptor-query-service/**` for users readers and `/systemdescriptor-command-service/**` for `ROLE_ADMIN` (`SCOPE_internal` only in `production`) and refuses API client tokens on both. Kubernetes: the Help Deployments run as ServiceAccount `granite-systemdescriptor`, bound to the namespaced Role `granite-systemdescriptor-reader` (`get`, `list`, `watch` on pods, services, deployments, HPAs, ingresses, CloudNativePG clusters and poolers; `base/granite-systemdescriptor-rbac.yml`). The FEC reads it through the Gateway for the Home view's System sub-view (`Microservices/Granite.FrontEndController/CLAUDE.md`).
 
 ## Style
 
