@@ -17,6 +17,8 @@ class PreferenceDefinition
     private final Object         defaultValue;
     private final List<Object>   allowedValues;
     private final int            maxLength;
+    private final Double         minimum;
+    private final Double         maximum;
 
     public
     PreferenceDefinition(String key,PreferenceType type,Object defaultValue,List<Object> allowedValues)
@@ -27,11 +29,22 @@ class PreferenceDefinition
     public
     PreferenceDefinition(String key,PreferenceType type,Object defaultValue,List<Object> allowedValues,int maxLength)
     {
+        this(key,type,defaultValue,allowedValues,maxLength,null,null);
+    }
+
+    public
+    PreferenceDefinition(String key,PreferenceType type,Object defaultValue,List<Object> allowedValues,int maxLength,Number minimum,Number maximum)
+    {
         this.key           = Objects.requireNonNull(key,"key");
         this.type          = Objects.requireNonNull(type,"type");
         this.defaultValue  = Objects.requireNonNull(defaultValue,"defaultValue");
         this.allowedValues = allowedValues == null ? List.of() : List.copyOf(allowedValues);
         this.maxLength     = maxLength;
+        this.minimum       = minimum == null ? null : minimum.doubleValue();
+        this.maximum       = maximum == null ? null : maximum.doubleValue();
+
+        if (this.minimum != null && this.maximum != null && this.minimum > this.maximum)
+            throw new IllegalArgumentException("preference " + key + " has a minimum above its maximum");
 
         if (key.isBlank())
             throw new IllegalArgumentException("preference key must not be blank");
@@ -71,6 +84,12 @@ class PreferenceDefinition
     }
 
     public static PreferenceDefinition
+    number(String key,Number defaultValue,Number minimum,Number maximum)
+    {
+        return new PreferenceDefinition(key,PreferenceType.NUMBER,defaultValue,List.of(),DEFAULT_MAX_LENGTH,minimum,maximum);
+    }
+
+    public static PreferenceDefinition
     enumeration(String key,List<String> allowedValues,String defaultValue)
     {
         return new PreferenceDefinition(key,PreferenceType.ENUM,defaultValue,List.copyOf(allowedValues));
@@ -86,7 +105,7 @@ class PreferenceDefinition
             case BOOLEAN:
                 return value instanceof Boolean;
             case NUMBER:
-                return value instanceof Number;
+                return value instanceof Number number && isInRange(number.doubleValue());
             case ENUM:
                 return value instanceof String && allowedValues.contains(value);
             default:
@@ -108,6 +127,18 @@ class PreferenceDefinition
 
     public int
     getMaxLength() { return maxLength; }
+
+    public Double
+    getMinimum() { return minimum; }
+
+    public Double
+    getMaximum() { return maximum; }
+
+    private boolean
+    isInRange(double value)
+    {
+        return !Double.isNaN(value) && (minimum == null || value >= minimum) && (maximum == null || value <= maximum);
+    }
 }
 
 //////////////////////////////////////////////////////////////////////////////

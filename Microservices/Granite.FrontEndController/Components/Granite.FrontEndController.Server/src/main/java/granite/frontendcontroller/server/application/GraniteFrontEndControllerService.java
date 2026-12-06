@@ -138,6 +138,7 @@ import strata.frontendcontroller.service.requestreply.FrontEndOutput;
 import strata.frontendcontroller.service.requestreply.GetOutputRequest;
 import granite.frontendcontroller.server.control.system.InitializeSystemView;
 import granite.frontendcontroller.server.control.system.RediscoverSystemView;
+import granite.frontendcontroller.server.control.system.TailPodLog;
 import granite.frontendcontroller.server.control.system.SystemLoader;
 import granite.frontendcontroller.service.requestreply.GetSystemOutputReply;
 import granite.frontendcontroller.service.requestreply.GetSystemOutputRequest;
@@ -270,7 +271,8 @@ class GraniteFrontEndControllerService
 
         systemInputActions =
             Map.of(
-                "Home.System->Rediscover->SystemView",new RediscoverSystemView(context.getHelpServiceClients(),systemLoader,requestContext));
+                "Home.System->Rediscover->SystemView",new RediscoverSystemView(context.getHelpServiceClients(),systemLoader,requestContext),
+                "Home.System->TailPodLog->PodLogView",new TailPodLog(context.getHelpServiceClients(),systemLoader,requestContext,Clock.systemDefaultZone()));
         systemOutputActions =
             Map.of(
                 "Home.System->SystemView",new InitializeSystemView(systemLoader,requestContext));

@@ -126,6 +126,9 @@ class GatewayRoleRulesTest
         assertForbidden(HttpMethod.POST,"/frontendcontroller-user-service/handle-system-input",user);
         assertAllowed(HttpMethod.POST,"/systemdescriptor-query-service/check-system-status",auditor);
         assertForbidden(HttpMethod.POST,"/systemdescriptor-query-service/check-system-status",user);
+        assertAllowed(HttpMethod.POST,"/systemdescriptor-query-service/get-pod-log",admin);
+        assertForbidden(HttpMethod.POST,"/systemdescriptor-query-service/get-pod-log",auditor);
+        assertForbidden(HttpMethod.POST,"/systemdescriptor-query-service/get-pod-log",user);
         assertAllowed(HttpMethod.POST,"/systemdescriptor-command-service/discover-system-descriptor",admin);
         assertForbidden(HttpMethod.POST,"/systemdescriptor-command-service/discover-system-descriptor",auditor);
         assertEquals(401,call(HttpMethod.POST,"/frontendcontroller-user-service/get-system-output",null));

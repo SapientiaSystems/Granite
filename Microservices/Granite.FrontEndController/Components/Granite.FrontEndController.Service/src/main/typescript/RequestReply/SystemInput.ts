@@ -8,6 +8,11 @@ export
 interface SystemInput
     extends FrontEndInput
 {
+    pod?:       string | null;
+    container?: string | null;
+    previous?:  boolean;
+    sinceTime?: string | null;
+    tailLines?: number | null;
 }
 
 //////////////////////////////////////////////////////////////////////////////

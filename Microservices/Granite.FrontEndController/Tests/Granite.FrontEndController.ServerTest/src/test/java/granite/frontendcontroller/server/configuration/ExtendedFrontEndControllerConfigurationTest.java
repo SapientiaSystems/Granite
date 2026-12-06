@@ -115,7 +115,7 @@ class ExtendedFrontEndControllerConfigurationTest
         for (PreferenceDefinitionData definition : output.getDefinitions())
             keys.add(definition.getKey());
 
-        assertEquals(List.of("granite.theme","echo.loud"),keys);
+        assertEquals(List.of("granite.theme","granite.systemLogHistory","echo.loud"),keys);
     }
 
     @Test

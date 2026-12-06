@@ -4,6 +4,7 @@
 
 package granite.frontendcontroller.service.requestreply;
 
+import granite.systemdescriptor.service.requestreply.PodLogData;
 import granite.systemdescriptor.service.requestreply.SystemDescriptorData;
 import granite.systemdescriptor.service.requestreply.SystemStatusData;
 import strata.frontendcontroller.service.requestreply.FrontEndOutput;
@@ -18,6 +19,8 @@ class SystemOutput
     private SystemDescriptorData descriptor;
     private SystemStatusData     status;
     private boolean              canRediscover;
+    private boolean              canTailPodLogs;
+    private PodLogData           podLog;
     private String               generated;
     private List<String>         failureMessages;
 
@@ -28,6 +31,8 @@ class SystemOutput
         descriptor      = null;
         status          = null;
         canRediscover   = false;
+        canTailPodLogs  = false;
+        podLog          = null;
         generated       = null;
         failureMessages = new ArrayList<>();
     }
@@ -82,6 +87,20 @@ class SystemOutput
     }
 
     public SystemOutput
+    setCanTailPodLogs(boolean value)
+    {
+        canTailPodLogs = value;
+        return this;
+    }
+
+    public SystemOutput
+    setPodLog(PodLogData value)
+    {
+        podLog = value;
+        return this;
+    }
+
+    public SystemOutput
     setGenerated(String value)
     {
         generated = value;
@@ -103,6 +122,12 @@ class SystemOutput
 
     public boolean
     isCanRediscover() { return canRediscover; }
+
+    public boolean
+    isCanTailPodLogs() { return canTailPodLogs; }
+
+    public PodLogData
+    getPodLog() { return podLog; }
 
     public String
     getGenerated() { return generated; }

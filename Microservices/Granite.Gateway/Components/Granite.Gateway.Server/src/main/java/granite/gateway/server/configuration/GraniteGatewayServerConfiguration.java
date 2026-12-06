@@ -566,6 +566,8 @@ class GraniteGatewayServerConfiguration
                 .hasAnyAuthority(readers)
             .pathMatchers("/session-query-service/**")
                 .hasAnyAuthority(readers)
+            .pathMatchers("/systemdescriptor-query-service/get-pod-log")
+                .hasAnyAuthority(admins)
             .pathMatchers(
                 "/feedback-query-service/**",
                 "/survey-query-service/**",

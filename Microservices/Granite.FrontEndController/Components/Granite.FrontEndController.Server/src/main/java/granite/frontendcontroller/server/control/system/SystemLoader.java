@@ -54,6 +54,7 @@ class SystemLoader
                         SystemOutput output   =
                             new SystemOutput()
                                 .setCanRediscover(canRediscover(callerAuthorities))
+                                .setCanTailPodLogs(canRediscover(callerAuthorities))
                                 .setGenerated(clock.instant().toString());
 
                         if (error != null)

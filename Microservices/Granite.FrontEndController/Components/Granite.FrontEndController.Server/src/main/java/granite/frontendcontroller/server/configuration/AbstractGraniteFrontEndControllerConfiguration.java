@@ -442,7 +442,10 @@ class AbstractGraniteFrontEndControllerConfiguration<S extends IGraniteFrontEndC
     protected List<PreferenceDefinition>
     preferenceDefinitions()
     {
-        return List.of(PreferenceDefinition.enumeration("granite.theme",List.of("light","dark"),"dark"));
+        return
+            List.of(
+                PreferenceDefinition.enumeration("granite.theme",List.of("light","dark"),"dark"),
+                PreferenceDefinition.number("granite.systemLogHistory",5000,100,10000));
     }
 
     protected abstract S
