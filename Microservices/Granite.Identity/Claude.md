@@ -38,6 +38,7 @@ Granite.Identity/
 
 - `application.properties`: `server.port` 8103 / 8104, `spring.application.name=granite-identity-{commandhost,queryhost}`, `jakarta.persistence.persistence-unit=identity-server-domain`, `spring.jpa.mapping-resources=User.orm.xml,Client.orm.xml,Session.orm.xml,OutboxEvent.orm.xml`, `strata.health.base-path=/health`, `springdoc.api-docs.path=/v3/api-docs`, `springdoc.swagger-ui.path=/swagger-ui` (groups User, Session, Client).
 - `application-<profile>.properties` (Command): Session's profile properties (JWT keys, Okta, login methods, two-factor, service clients, client token, User and Client client hosts) plus User's `granite.user.bootstrap.*`, password policy and Client's `granite.client.*`. Set a property once for the whole host; for example `granite.two-factor.enabled` (`TWO_FACTOR_ENABLED`) now drives the Session and User halves together.
+- Database: both hosts read and write the **writer** (`${DB_HOST:granite-db-rw-<env>}`), the Query host included, in every environment: its reads (the Gateway's revocation lookup, `get-session-output`, Session's user lookups at login and refresh) follow writes an instant earlier and must not see replica lag (root `CLAUDE.md`, "Writer and reader"). The Help hosts read the replicas.
 
 ## Kubernetes
 
