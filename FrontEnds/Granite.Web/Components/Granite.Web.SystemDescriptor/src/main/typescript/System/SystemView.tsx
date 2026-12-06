@@ -4,8 +4,8 @@
 
 import { useEffect, useMemo, useRef, useState }        from "react";
 import type { CSSProperties, ReactElement }             from "react";
-import { ActionIcon, Alert, Group, Stack, Text, Tooltip,
-         useComputedColorScheme }                       from "@mantine/core";
+import { ActionIcon, Alert, Group, Stack, Text, Title,
+         Tooltip }                                      from "@mantine/core";
 import { GraniteFrontEndControllerServiceClient }       from "granite.frontendcontroller.client/RequestReply";
 import type { IGraniteFrontEndControllerServiceClient } from "granite.frontendcontroller.client/RequestReply";
 import { GetOutputRequestBuilder,
@@ -69,7 +69,6 @@ export function SystemView(props: ISystemViewProps): ReactElement
     const service:  string                = props.service ?? SERVICE;
     const interval: number                = props.refreshSeconds ?? REFRESH_SECONDS;
     const { state, createFrontEndClient } = useAuthentication();
-    const dark:     boolean               = useComputedColorScheme("light") === "dark";
     const [output, setOutput]             = useState<SystemOutput | null>(null);
     const [loading, setLoading]           = useState<boolean>(true);
     const [busy, setBusy]                 = useState<boolean>(false);
@@ -184,14 +183,13 @@ export function SystemView(props: ISystemViewProps): ReactElement
     const disappeared: Array<string> = status?.disappeared ?? [];
 
     return (
-        <Stack gap={0} className={props.className === undefined ? "view-container" : "view-container " + props.className}
-               style={{ flex: 1, minWidth: 0, minHeight: 0, display: "flex", flexDirection: "column", ...props.style }}>
-            <Group gap="md" className="view-toolbar" px="md" py={8} justify="space-between" wrap="wrap"
-                   style={{ backgroundColor: dark ? "var(--mantine-color-dark-6)" : "var(--mantine-color-gray-3)", alignItems: "center", flexShrink: 0 }}>
+        <Stack gap="md" p="md" className={props.className}
+               style={{ flex: 1, minWidth: 0, minHeight: 0, ...props.style }}>
+            <Group gap="md" justify="space-between" wrap="wrap" style={{ alignItems: "center", flexShrink: 0 }}>
                 <Stack gap={4}>
                     <Group gap={8} wrap="nowrap">
                         <span style={{ width: 12, height: 12, borderRadius: 6, background: stateColor(overall), display: "inline-block" }} />
-                        <Text size="md" fw={600}>System {stateLabel(overall).toLowerCase()}</Text>
+                        <Title order={3}>System {stateLabel(overall).toLowerCase()}</Title>
                         {descriptor?.systemKey && <Text size="sm" c="dimmed">{descriptor.systemKey}</Text>}
                     </Group>
                     <Text size="xs" c="dimmed">
@@ -208,23 +206,23 @@ export function SystemView(props: ISystemViewProps): ReactElement
                 </Group>
             </Group>
             {messages.length > 0 && (
-                <Alert color="red" mx="md" mt="xs" withCloseButton onClose={() => setMessages([])}>
+                <Alert color="red" withCloseButton onClose={() => setMessages([])}>
                     {messages.map((m,i) => <div key={i}>{m}</div>)}
                 </Alert>
             )}
             {status != null && !status.kubernetesAvailable && (
-                <Alert color="yellow" mx="md" mt="xs">Kubernetes is unavailable: only the configured databases are checked.</Alert>
+                <Alert color="yellow">Kubernetes is unavailable: only the configured databases are checked.</Alert>
             )}
             {(appeared.length > 0 || disappeared.length > 0) && (
-                <Alert color="blue" mx="md" mt="xs">
+                <Alert color="blue">
                     {appeared.length > 0 && <div>Not in the snapshot: {appeared.join(", ")}</div>}
                     {disappeared.length > 0 && <div>Missing since the snapshot: {disappeared.join(", ")}</div>}
                 </Alert>
             )}
             {!signedIn && state.status !== "restoring" && (
-                <Text size="sm" p="md">Log in to see the system.</Text>
+                <Text size="sm">Log in to see the system.</Text>
             )}
-            <div style={{ flex: 1, minHeight: 360, display: "flex", flexDirection: "column", padding: 8 }}>
+            <div style={{ flex: 1, minHeight: 360, display: "flex", flexDirection: "column" }}>
                 <SystemGrid rows={output == null ? [] : rows} loading={loading || busy} />
             </div>
         </Stack>

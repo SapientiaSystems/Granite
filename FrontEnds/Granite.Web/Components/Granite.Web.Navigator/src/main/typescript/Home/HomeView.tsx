@@ -25,6 +25,7 @@ export function HomeView(props: IHomeViewProps): ReactElement
     const selected: HomeViewName      = homeViewOf(parameters.get(HOME_VIEW_PARAMETER));
 
     const sidebarBg: string = isDark ? "#3a3a3a" : "#e8e8e8";
+    const viewBg:    string = isDark ? "#3e3e3e" : "#ffffff";
     const iconColor: string = isDark ? "#c1c2c5" : "#495057";
 
     function handleTabChange(value: string | null): void
@@ -40,8 +41,8 @@ export function HomeView(props: IHomeViewProps): ReactElement
     }
 
     return (
-        <Stack gap={0} className="view-container" style={{ height: "calc(100vh - var(--app-header-height, 0px))", minHeight: 0 }}>
-            <Group gap="sm" px="sm" py={6} className="view-toolbar" style={{ flexShrink: 0 }}>
+        <Stack gap={0} className="view-container">
+            <Group gap="sm" px="sm" py={6} className="view-toolbar">
                 <ActionIcon variant="subtle" size="lg" aria-label="Toggle Home menu" onClick={toggle}>
                     <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24"
                          fill="none" stroke={iconColor} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -53,8 +54,8 @@ export function HomeView(props: IHomeViewProps): ReactElement
             </Group>
 
             <Group align="stretch" gap={0} wrap="nowrap" style={{ flex: 1, minHeight: 0 }}>
-                <nav style={{ width: opened ? 240 : 0, overflow: "hidden", transition: "width 200ms ease", flexShrink: 0, background: sidebarBg }}>
-                    <div style={{ width: 240 }}>
+                <nav style={{ width: opened ? 280 : 0, overflow: "hidden", transition: "width 200ms ease", flexShrink: 0, background: sidebarBg }}>
+                    <div style={{ width: 280 }}>
                         <Tabs orientation="vertical" variant="unstyled" value={selected} onChange={handleTabChange}
                               styles={{ list: { width: "100%" } }}>
                             <Tabs.List>
@@ -81,8 +82,8 @@ export function HomeView(props: IHomeViewProps): ReactElement
                     </div>
                 </nav>
 
-                {selected === "metrics" && <MetricsView service={props.service} />}
-                {selected === "system" && <SystemView service={props.service} />}
+                {selected === "metrics" && <MetricsView service={props.service} style={{ background: viewBg }} />}
+                {selected === "system" && <SystemView service={props.service} style={{ background: viewBg }} />}
             </Group>
         </Stack>
     );

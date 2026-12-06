@@ -3,9 +3,9 @@
 //////////////////////////////////////////////////////////////////////////////
 
 import { useEffect, useState }                         from "react";
-import type { ReactElement, ReactNode }                from "react";
+import type { CSSProperties, ReactElement, ReactNode } from "react";
 import { ActionIcon, Alert, Badge, Group, Loader, Paper, SimpleGrid,
-         Stack, Text, Title, Tooltip, useComputedColorScheme } from "@mantine/core";
+         Stack, Text, Title, Tooltip }                  from "@mantine/core";
 import { GraniteFrontEndControllerServiceClient }      from "granite.frontendcontroller.client/RequestReply";
 import type { IGraniteFrontEndControllerServiceClient } from "granite.frontendcontroller.client/RequestReply";
 import { GetOutputRequestBuilder }                     from "strata.frontendcontroller.service/RequestReply";
@@ -42,6 +42,7 @@ const svgProps = { xmlns: "http://www.w3.org/2000/svg", width: 20, height: 20, v
 export interface IMetricsViewProps
 {
     readonly service?: string;
+    readonly style?:   CSSProperties;
 }
 
 interface IFact
@@ -278,7 +279,6 @@ export function MetricsView(props: IMetricsViewProps): ReactElement
 {
     const service: string                 = props.service ?? SERVICE;
     const { state, createFrontEndClient } = useAuthentication();
-    const dark: boolean                   = useComputedColorScheme("light") === "dark";
     const [output, setOutput]             = useState<HomeOutput | null>(null);
     const [loading, setLoading]           = useState<boolean>(true);
     const [forbidden, setForbidden]       = useState<boolean>(false);
@@ -342,11 +342,10 @@ export function MetricsView(props: IMetricsViewProps): ReactElement
     const asOf:     string        = formatAsOf(output?.generated);
 
     return (
-        <Stack gap={0} className="view-container" style={{ position: "relative", flex: 1, minWidth: 0, minHeight: 0, overflowY: "auto" }}>
-            <Group gap="md" className="view-toolbar" px="md" py={8} justify="space-between" wrap="wrap"
-                   style={{ backgroundColor: dark ? "var(--mantine-color-dark-6)" : "var(--mantine-color-gray-3)", alignItems: "center" }}>
+        <Stack gap="md" p="md" style={{ position: "relative", flex: 1, minWidth: 0, minHeight: 0, overflowY: "auto", ...props.style }}>
+            <Group gap="md" justify="space-between" wrap="wrap" style={{ alignItems: "center", flexShrink: 0 }}>
                 <Stack gap={4}>
-                    <Text size="md" fw={600}>{userName.length > 0 ? userName : "User"}</Text>
+                    <Title order={3}>{userName.length > 0 ? userName : "User"}</Title>
                     <Group gap={6} wrap="wrap">
                         {roles.length === 0
                             ? <Badge variant="light" color="gray" size="sm">No role</Badge>
@@ -370,7 +369,7 @@ export function MetricsView(props: IMetricsViewProps): ReactElement
                     <Loader size="lg" />
                 </div>
             )}
-            <Stack gap="md" p="md" style={{ width: "100%", maxWidth: 1400, margin: "0 auto", boxSizing: "border-box" }}>
+            <Stack gap="md">
                 {messages.length > 0 && (
                     <Alert color="red" withCloseButton onClose={() => setMessages([])}>
                         {messages.map((m,i) => <div key={i}>{m}</div>)}
