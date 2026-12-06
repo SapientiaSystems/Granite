@@ -5,6 +5,7 @@
 package granite.systemdescriptor.server.platform;
 
 import io.fabric8.kubernetes.api.model.GenericKubernetesResource;
+import io.fabric8.kubernetes.api.model.Pod;
 import io.fabric8.kubernetes.client.Config;
 import io.fabric8.kubernetes.client.ConfigBuilder;
 import io.fabric8.kubernetes.client.KubernetesClient;
@@ -14,6 +15,7 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.function.Supplier;
 
 public
@@ -70,6 +72,29 @@ class KubernetesInventoryReader
             logger.warn("Kubernetes API unavailable: {}",e.getMessage());
             return new KubernetesInventory().setNamespace(namespace);
         }
+    }
+
+    public Optional<Pod>
+    findPod(String name)
+    {
+        if (client == null || name == null || name.isEmpty())
+            return Optional.empty();
+
+        return Optional.ofNullable(client.pods().inNamespace(namespace).withName(name).get());
+    }
+
+    public String
+    readLog(String pod,String container,boolean previous,String sinceTime,int tailLines)
+    {
+        if (client == null)
+            throw new IllegalStateException("Kubernetes is unavailable");
+
+        var log = client.pods().inNamespace(namespace).withName(pod).inContainer(container).usingTimestamps();
+
+        return
+            sinceTime != null
+                ? log.sinceTime(sinceTime).tailingLines(tailLines).getLog(previous)
+                : log.tailingLines(tailLines).getLog(previous);
     }
 
     @Override

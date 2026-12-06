@@ -14,6 +14,9 @@ interface ISystemDescriptorQueryService
 
     CompletionStage<CheckSystemStatusReply>
     checkSystemStatus(CheckSystemStatusRequest request);
+
+    CompletionStage<GetPodLogReply>
+    getPodLog(GetPodLogRequest request);
 }
 
 //////////////////////////////////////////////////////////////////////////////

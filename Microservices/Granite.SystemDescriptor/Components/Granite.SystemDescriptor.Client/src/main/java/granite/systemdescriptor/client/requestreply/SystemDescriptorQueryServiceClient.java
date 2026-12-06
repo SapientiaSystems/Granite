@@ -72,6 +72,17 @@ class SystemDescriptorQueryServiceClient
                 request);
     }
 
+    @Override
+    public CompletionStage<GetPodLogReply>
+    getPodLog(GetPodLogRequest request)
+    {
+        return
+            doPostAsync(
+                "get-pod-log",
+                GetPodLogReply.class,
+                request);
+    }
+
     public SystemDescriptorQueryServiceClient
     setAuthorizationHeader(String accessToken)
     {

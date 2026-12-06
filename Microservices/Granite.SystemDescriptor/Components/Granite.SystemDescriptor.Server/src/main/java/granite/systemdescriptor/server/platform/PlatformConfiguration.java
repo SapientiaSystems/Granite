@@ -4,6 +4,7 @@
 
 package granite.systemdescriptor.server.platform;
 
+import granite.systemdescriptor.server.application.IPodLogReader;
 import granite.systemdescriptor.server.application.ISystemDiscoverer;
 import granite.systemdescriptor.server.application.ISystemStatusChecker;
 import org.springframework.context.annotation.Bean;
@@ -54,6 +55,14 @@ class PlatformConfiguration
                 new HttpMetricsReader(settings.getTimeout()),
                 new JdbcExternalDatabaseProbe(settings),
                 settings);
+    }
+
+    @Bean
+    @SingletonScoped
+    public IPodLogReader
+    podLogReader(KubernetesInventoryReader reader)
+    {
+        return new KubernetesPodLogReader(reader,new PodLogParser());
     }
 }
 

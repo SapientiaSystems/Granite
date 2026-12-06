@@ -7,6 +7,8 @@ import {Instant} from "@js-joda/core";
 import {
     CheckSystemStatusReply,
     CheckSystemStatusRequest,
+    GetPodLogReply,
+    GetPodLogRequest,
     GetSystemDescriptorReply,
     GetSystemDescriptorRequest
 } from "granite.systemdescriptor.service/RequestReply";
@@ -48,6 +50,13 @@ class SystemDescriptorQueryServiceClient
     {
         return this.doPost<CheckSystemStatusReply,CheckSystemStatusRequest>(
             "check-system-status",
+            this.initializeRequest(request));
+    }
+
+    getPodLog(request: GetPodLogRequest): ICompletionStage<GetPodLogReply>
+    {
+        return this.doPost<GetPodLogReply,GetPodLogRequest>(
+            "get-pod-log",
             this.initializeRequest(request));
     }
 

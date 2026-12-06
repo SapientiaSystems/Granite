@@ -47,6 +47,14 @@ class SystemDescriptorQueryServiceController
         logger.info("delegating checkSystemStatus to implementation service");
         return implementation.checkSystemStatus(request);
     }
+
+    @PostMapping(value = "/get-pod-log",produces = MediaType.APPLICATION_JSON_VALUE)
+    public @ResponseBody CompletionStage<GetPodLogReply>
+    getPodLog(@RequestBody GetPodLogRequest request)
+    {
+        logger.info("delegating getPodLog to implementation service");
+        return implementation.getPodLog(request);
+    }
 }
 
 //////////////////////////////////////////////////////////////////////////////

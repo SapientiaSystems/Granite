@@ -36,9 +36,10 @@ class ApplicationConfiguration
         ISystemDescriptorRepository repository,
         ISystemDiscoverer           discoverer,
         ISystemStatusChecker        checker,
+        IPodLogReader               podLogReader,
         ModelMapper                 mapper)
     {
-        return new SystemDescriptorQueryService(repository,discoverer,checker,mapper);
+        return new SystemDescriptorQueryService(repository,discoverer,checker,podLogReader,mapper);
     }
 }
 
