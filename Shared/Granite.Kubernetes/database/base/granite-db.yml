@@ -7,18 +7,25 @@ metadata:
     system: granite-infra
     role: database
 spec:
-  instances: 2
+  instances: 3
   imageName: ghcr.io/cloudnative-pg/postgresql:17.11
   inheritedMetadata:
     labels:
       system: granite-infra
       role: database
+  primaryUpdateStrategy: unsupervised
+  primaryUpdateMethod: switchover
+  smartShutdownTimeout: 15
+  affinity:
+    enablePodAntiAffinity: true
+    podAntiAffinityType: preferred
+    topologyKey: topology.kubernetes.io/zone
   postgresql:
     shared_preload_libraries:
       - pg_prewarm
     parameters:
       max_connections: "250"
-      synchronous_commit: remote_apply
+      synchronous_commit: "on"
       hot_standby_feedback: "on"
       pg_prewarm.autoprewarm: "on"
       pg_prewarm.autoprewarm_interval: 60s
@@ -49,13 +56,29 @@ metadata:
 spec:
   cluster:
     name: granite-db
-  instances: 1
+  instances: 2
   type: rw
+  template:
+    metadata:
+      labels:
+        granite-db-pooler: rw
+    spec:
+      containers: []
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              podAffinityTerm:
+                topologyKey: topology.kubernetes.io/zone
+                labelSelector:
+                  matchLabels:
+                    granite-db-pooler: rw
   pgbouncer:
     poolMode: transaction
     parameters:
       max_client_conn: "1000"
       default_pool_size: "100"
+      server_login_retry: "1"
 ---
 apiVersion: postgresql.cnpg.io/v1
 kind: Pooler
@@ -68,10 +91,26 @@ metadata:
 spec:
   cluster:
     name: granite-db
-  instances: 1
+  instances: 2
   type: ro
+  template:
+    metadata:
+      labels:
+        granite-db-pooler: ro
+    spec:
+      containers: []
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              podAffinityTerm:
+                topologyKey: topology.kubernetes.io/zone
+                labelSelector:
+                  matchLabels:
+                    granite-db-pooler: ro
   pgbouncer:
     poolMode: transaction
     parameters:
       max_client_conn: "1000"
       default_pool_size: "100"
+      server_login_retry: "1"
