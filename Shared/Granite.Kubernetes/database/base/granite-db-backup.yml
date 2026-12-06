@@ -1,0 +1,17 @@
+apiVersion: postgresql.cnpg.io/v1
+kind: ScheduledBackup
+metadata:
+  name: granite-db-daily
+  labels:
+    app: granite-db
+    system: granite-infra
+    role: database-backup
+spec:
+  cluster:
+    name: granite-db
+  schedule: "0 0 3 * * *"
+  immediate: true
+  backupOwnerReference: self
+  method: plugin
+  pluginConfiguration:
+    name: barman-cloud.cloudnative-pg.io

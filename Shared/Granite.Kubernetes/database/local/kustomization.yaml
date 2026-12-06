@@ -4,6 +4,7 @@ namespace: granite-local
 resources:
   - ../base
   - granite-db-external.yml
+  - granite-db-backup-store.yml
 patches:
   - target:
       kind: Pooler

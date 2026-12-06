@@ -519,6 +519,8 @@ fi
 # =============================================================================
 CNPG_VERSION="1.30.2"
 CNPG_MANIFEST="https://github.com/cloudnative-pg/cloudnative-pg/releases/download/v${CNPG_VERSION}/cnpg-${CNPG_VERSION}.yaml"
+BARMAN_PLUGIN_VERSION="0.16.0"
+BARMAN_PLUGIN_MANIFEST="https://github.com/cloudnative-pg/plugin-barman-cloud/releases/download/v${BARMAN_PLUGIN_VERSION}/manifest.yaml"
 DATABASE_DIR="$KUBERNETES_DIR/database/$DEPLOY_ENV"
 
 database_credentials() {
@@ -548,8 +550,53 @@ ensure_cnpg_operator() {
     kubectl -n cnpg-system rollout status deployment/cnpg-controller-manager --timeout=300s
 }
 
+ensure_barman_plugin() {
+    say "Checking for the Barman Cloud plugin $BARMAN_PLUGIN_VERSION..." "$CYAN"
+    local image
+    image="$(kubectl -n cnpg-system get deployment barman-cloud -o jsonpath='{.spec.template.spec.containers[0].image}' 2>/dev/null || true)"
+    if [[ "$image" == *":v$BARMAN_PLUGIN_VERSION" ]]; then
+        say "  Barman Cloud plugin $BARMAN_PLUGIN_VERSION already installed." "$GREEN"
+    else
+        say "  Installing the Barman Cloud plugin $BARMAN_PLUGIN_VERSION..." "$YELLOW"
+        kubectl apply -f "$BARMAN_PLUGIN_MANIFEST"
+    fi
+    kubectl -n cnpg-system rollout status deployment/barman-cloud --timeout=300s
+}
+
+ensure_backup_credentials() {
+    if kubectl -n "$NAMESPACE" get secret granite-backup-s3 >/dev/null 2>&1; then
+        return 0
+    fi
+    local backup_tmp_dir backup_status=0
+    backup_tmp_dir="$(umask 077 && mktemp -d)"
+    if [[ "$DEPLOY_ENV" == "local" ]]; then
+        openssl rand -hex 16 | tr -d '\r\n' > "$backup_tmp_dir/ACCESS_KEY_ID"
+        openssl rand -hex 32 | tr -d '\r\n' > "$backup_tmp_dir/ACCESS_SECRET_KEY"
+        printf '{"identities":[{"name":"granite-backup","credentials":[{"accessKey":"%s","secretKey":"%s"}],"actions":["Admin","Read","Write","List","Tagging"]}]}' \
+            "$(cat "$backup_tmp_dir/ACCESS_KEY_ID")" "$(cat "$backup_tmp_dir/ACCESS_SECRET_KEY")" > "$backup_tmp_dir/s3.json"
+        kubectl create secret generic granite-backup-s3 \
+            --namespace="$NAMESPACE" \
+            --from-file=ACCESS_KEY_ID="$backup_tmp_dir/ACCESS_KEY_ID" \
+            --from-file=ACCESS_SECRET_KEY="$backup_tmp_dir/ACCESS_SECRET_KEY" \
+            --from-file=s3.json="$backup_tmp_dir/s3.json" || backup_status=$?
+    elif [[ -n "${BACKUP_ACCESS_KEY_ID:-}" && -n "${BACKUP_SECRET_ACCESS_KEY:-}" ]]; then
+        printf '%s' "$BACKUP_ACCESS_KEY_ID" > "$backup_tmp_dir/ACCESS_KEY_ID"
+        printf '%s' "$BACKUP_SECRET_ACCESS_KEY" > "$backup_tmp_dir/ACCESS_SECRET_KEY"
+        kubectl create secret generic granite-backup-s3 \
+            --namespace="$NAMESPACE" \
+            --from-file=ACCESS_KEY_ID="$backup_tmp_dir/ACCESS_KEY_ID" \
+            --from-file=ACCESS_SECRET_KEY="$backup_tmp_dir/ACCESS_SECRET_KEY" || backup_status=$?
+    else
+        say "  BACKUP_ACCESS_KEY_ID and BACKUP_SECRET_ACCESS_KEY are required for database backups in $DEPLOY_ENV." "$RED"
+        backup_status=1
+    fi
+    rm -rf "$backup_tmp_dir"
+    if (( backup_status != 0 )); then exit "$backup_status"; fi
+}
+
 if [[ -d "$DATABASE_DIR" ]]; then
     ensure_cnpg_operator
+    ensure_barman_plugin
 
     say "Deploying the granite-db cluster..." "$CYAN"
     database_credentials
@@ -563,7 +610,7 @@ if [[ -d "$DATABASE_DIR" ]]; then
         --from-file=username="$database_tmp_dir/username" \
         --from-file=password="$database_tmp_dir/password" \
         --dry-run=client -o yaml | kubectl apply -f - || database_status=$?
-    if (( database_status == 0 )) && [[ "$DEPLOY_ENV" == "local" ]]; then
+    if (( database_status == 0 )) && [[ "$DEPLOY_ENV" == "local" || "$DEPLOY_ENV" == "development" ]]; then
         kubectl create secret generic granite-db-import \
             --namespace="$NAMESPACE" \
             --from-file=password="$database_tmp_dir/password" \
@@ -572,6 +619,7 @@ if [[ -d "$DATABASE_DIR" ]]; then
     rm -rf "$database_tmp_dir"
     unset db_user db_password
     if (( database_status != 0 )); then exit "$database_status"; fi
+    ensure_backup_credentials
 
     applied=false
     for attempt in 1 2 3 4 5 6 7 8 9 10; do

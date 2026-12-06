@@ -603,6 +603,8 @@ if ($DeployEnv -eq "local") {
 # =============================================================================
 $CnpgVersion  = "1.30.2"
 $CnpgManifest = "https://github.com/cloudnative-pg/cloudnative-pg/releases/download/v$CnpgVersion/cnpg-$CnpgVersion.yaml"
+$BarmanPluginVersion  = "0.16.0"
+$BarmanPluginManifest = "https://github.com/cloudnative-pg/plugin-barman-cloud/releases/download/v$BarmanPluginVersion/manifest.yaml"
 $DatabaseDir  = Join-Path $KubernetesDir "database\$DeployEnv"
 
 function Install-CnpgOperator {
@@ -622,8 +624,81 @@ function Install-CnpgOperator {
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 }
 
+function Install-BarmanPlugin {
+    Write-Host "Checking for the Barman Cloud plugin $BarmanPluginVersion..." -ForegroundColor Cyan
+    $ErrorActionPreference = "Continue"
+    $image = kubectl -n cnpg-system get deployment barman-cloud -o jsonpath='{.spec.template.spec.containers[0].image}' 2>$null
+    $ErrorActionPreference = "Stop"
+    if ("$image".EndsWith(":v$BarmanPluginVersion")) {
+        Write-Host "  Barman Cloud plugin $BarmanPluginVersion already installed." -ForegroundColor Green
+    }
+    else {
+        Write-Host "  Installing the Barman Cloud plugin $BarmanPluginVersion..." -ForegroundColor Yellow
+        kubectl apply -f $BarmanPluginManifest
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+    }
+    kubectl -n cnpg-system rollout status deployment/barman-cloud --timeout=300s
+    if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+}
+
+function New-RandomHex([int]$Bytes) {
+    $buffer = New-Object byte[] $Bytes
+    [System.Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($buffer)
+    return -join ($buffer | ForEach-Object { $_.ToString("x2") })
+}
+
+function Set-BackupCredentials {
+    $ErrorActionPreference = "Continue"
+    kubectl -n $Namespace get secret granite-backup-s3 2>$null | Out-Null
+    $exists = $LASTEXITCODE -eq 0
+    $ErrorActionPreference = "Stop"
+    if ($exists) { return }
+    $backupTempDir = Join-Path ([System.IO.Path]::GetTempPath()) ("granite-backup-" + [Guid]::NewGuid().ToString("N"))
+    New-Item -ItemType Directory -Force -Path $backupTempDir | Out-Null
+    & icacls $backupTempDir /inheritance:r /grant:r "$($env:USERNAME):(OI)(CI)F" | Out-Null
+    try {
+        $keyFile    = Join-Path $backupTempDir "ACCESS_KEY_ID"
+        $secretFile = Join-Path $backupTempDir "ACCESS_SECRET_KEY"
+        if ($DeployEnv -eq "local") {
+            $accessKey = New-RandomHex 16
+            $secretKey = New-RandomHex 32
+            [System.IO.File]::WriteAllText($keyFile,$accessKey)
+            [System.IO.File]::WriteAllText($secretFile,$secretKey)
+            $configFile = Join-Path $backupTempDir "s3.json"
+            [System.IO.File]::WriteAllText($configFile,
+                '{"identities":[{"name":"granite-backup","credentials":[{"accessKey":"' + $accessKey + '","secretKey":"' + $secretKey + '"}],"actions":["Admin","Read","Write","List","Tagging"]}]}')
+            kubectl create secret generic granite-backup-s3 `
+                --namespace=$Namespace `
+                "--from-file=ACCESS_KEY_ID=$keyFile" `
+                "--from-file=ACCESS_SECRET_KEY=$secretFile" `
+                "--from-file=s3.json=$configFile"
+            $backupExit = $LASTEXITCODE
+        }
+        elseif (-not [string]::IsNullOrEmpty($env:BACKUP_ACCESS_KEY_ID) -and -not [string]::IsNullOrEmpty($env:BACKUP_SECRET_ACCESS_KEY)) {
+            [System.IO.File]::WriteAllText($keyFile,$env:BACKUP_ACCESS_KEY_ID)
+            [System.IO.File]::WriteAllText($secretFile,$env:BACKUP_SECRET_ACCESS_KEY)
+            kubectl create secret generic granite-backup-s3 `
+                --namespace=$Namespace `
+                "--from-file=ACCESS_KEY_ID=$keyFile" `
+                "--from-file=ACCESS_SECRET_KEY=$secretFile"
+            $backupExit = $LASTEXITCODE
+        }
+        else {
+            Write-Host "  BACKUP_ACCESS_KEY_ID and BACKUP_SECRET_ACCESS_KEY are required for database backups in $DeployEnv." -ForegroundColor Red
+            $backupExit = 1
+        }
+    }
+    finally {
+        Remove-Item -Recurse -Force -ErrorAction SilentlyContinue $backupTempDir
+        $accessKey = $null
+        $secretKey = $null
+    }
+    if ($backupExit -ne 0) { exit $backupExit }
+}
+
 if (Test-Path $DatabaseDir) {
     Install-CnpgOperator
+    Install-BarmanPlugin
 
     Write-Host "Deploying the granite-db cluster..." -ForegroundColor Cyan
     $dbUser     = $env:DB_USERNAME
@@ -651,7 +726,7 @@ if (Test-Path $DatabaseDir) {
             "--from-file=password=$(Join-Path $databaseTempDir 'password')" `
             --dry-run=client -o yaml | kubectl apply -f -
         $databaseExit = $LASTEXITCODE
-        if ($databaseExit -eq 0 -and $DeployEnv -eq "local") {
+        if ($databaseExit -eq 0 -and ($DeployEnv -eq "local" -or $DeployEnv -eq "development")) {
             kubectl create secret generic granite-db-import `
                 --namespace=$Namespace `
                 "--from-file=password=$(Join-Path $databaseTempDir 'password')" `
@@ -665,6 +740,7 @@ if (Test-Path $DatabaseDir) {
         $dbPassword = $null
     }
     if ($databaseExit -ne 0) { exit $databaseExit }
+    Set-BackupCredentials
 
     $applied = $false
     foreach ($attempt in 1..10) {

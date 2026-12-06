@@ -35,6 +35,11 @@ spec:
       method: any
       number: 1
       dataDurability: preferred
+  plugins:
+    - name: barman-cloud.cloudnative-pg.io
+      isWALArchiver: true
+      parameters:
+        barmanObjectName: granite-db-backup
   storage:
     size: 1Gi
   resources:
