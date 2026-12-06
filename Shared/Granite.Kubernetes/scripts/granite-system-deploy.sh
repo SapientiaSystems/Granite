@@ -635,6 +635,11 @@ ensure_backup_credentials() {
 }
 
 if [[ -d "$DATABASE_DIR" ]]; then
+    placeholders="$(kubectl kustomize "$DATABASE_DIR" | grep -oE '__[a-z_]+__' | sort -u | tr '\n' ' ')"
+    if [[ -n "$placeholders" ]]; then
+        say "Replace the placeholders in $DATABASE_DIR before deploying: $placeholders" "$RED"
+        exit 1
+    fi
     ensure_cnpg_operator
     ensure_barman_plugin
 

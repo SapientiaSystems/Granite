@@ -1,0 +1,23 @@
+apiVersion: barmancloud.cnpg.io/v1
+kind: ObjectStore
+metadata:
+  name: granite-db-backup
+  labels:
+    app: granite-db
+    system: granite-infra
+    role: database-backup
+spec:
+  retentionPolicy: "14d"
+  configuration:
+    destinationPath: s3://__backup_bucket__/granite-dev/
+    s3Credentials:
+      accessKeyId:
+        name: granite-backup-s3
+        key: ACCESS_KEY_ID
+      secretAccessKey:
+        name: granite-backup-s3
+        key: ACCESS_SECRET_KEY
+    wal:
+      compression: gzip
+    data:
+      compression: gzip

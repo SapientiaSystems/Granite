@@ -760,6 +760,11 @@ function Set-BackupCredentials {
 }
 
 if (Test-Path $DatabaseDir) {
+    $placeholders = @(kubectl kustomize $DatabaseDir | Select-String -Pattern '__[a-z_]+__' -AllMatches | ForEach-Object { $_.Matches.Value } | Sort-Object -Unique)
+    if ($placeholders.Count -gt 0) {
+        Write-Host "Replace the placeholders in $DatabaseDir before deploying: $($placeholders -join ' ')" -ForegroundColor Red
+        exit 1
+    }
     Install-CnpgOperator
     Install-BarmanPlugin
 

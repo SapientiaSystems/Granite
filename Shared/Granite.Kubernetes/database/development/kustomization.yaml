@@ -1,0 +1,74 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: granite-dev
+resources:
+  - ../base
+  - granite-db-backup-store.yml
+patches:
+  - target:
+      kind: Pooler
+      name: granite-db-rw-pooler
+    patch: |-
+      - op: replace
+        path: /metadata/name
+        value: granite-db-rw-dev
+  - target:
+      kind: Pooler
+      name: granite-db-ro-pooler
+    patch: |-
+      - op: replace
+        path: /metadata/name
+        value: granite-db-ro-dev
+  - target:
+      kind: Cluster
+      name: granite-db
+    patch: |-
+      - op: replace
+        path: /spec/affinity/podAntiAffinityType
+        value: required
+      - op: replace
+        path: /spec/postgresql/parameters/shared_buffers
+        value: 512MB
+      - op: replace
+        path: /spec/postgresql/parameters/effective_cache_size
+        value: 1536MB
+      - op: replace
+        path: /spec/resources
+        value:
+          requests:
+            cpu: 500m
+            memory: 2Gi
+          limits:
+            cpu: "2"
+            memory: 2Gi
+      - op: replace
+        path: /spec/storage
+        value:
+          size: 10Gi
+      - op: add
+        path: /spec/bootstrap
+        value:
+          initdb:
+            database: granite-db-dev
+            owner: __db_username__
+            secret:
+              name: granite-db-app
+            import:
+              type: microservice
+              databases:
+                - granite-db-dev
+              source:
+                externalCluster: granite-db-dev-source
+      - op: add
+        path: /spec/externalClusters
+        value:
+          - name: granite-db-dev-source
+            connectionParameters:
+              host: granite-db-dev
+              port: "5432"
+              user: __db_username__
+              dbname: granite-db-dev
+              sslmode: require
+            password:
+              name: granite-db-import
+              key: password
