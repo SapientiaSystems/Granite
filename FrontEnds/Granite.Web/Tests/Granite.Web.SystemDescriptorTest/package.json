@@ -1,0 +1,30 @@
+{
+    "name": "granite.web.systemdescriptortest",
+    "version": "0.0.0",
+    "private": true,
+    "description": "",
+    "scripts": {
+        "clean": "del-cli -f .build",
+        "build-init": "yarn install && yarn up -R \"granite.*\" \"strata.*\"",
+        "test": "yarn run build-init && vitest run"
+    },
+    "keywords": [],
+    "author": "",
+    "license": "ISC",
+    "dependencies": {
+        "@mantine/core": "^7.17.0",
+        "@mantine/hooks": "^7.17.0",
+        "granite.frontendcontroller.service": "snapshot-1.1.0",
+        "granite.systemdescriptor.service": "snapshot-1.1.0",
+        "granite.web.systemdescriptor": "snapshot-1.1.0",
+        "jsdom": "^25.0.1",
+        "react": "^19.0.0",
+        "react-dom": "^19.0.0",
+        "react-router-dom": "^7.0.0",
+        "typescript": "~6.0.2",
+        "vitest": "^3.2.4"
+    },
+    "devDependencies": {
+        "del-cli": "^5.1.0"
+    }
+}
