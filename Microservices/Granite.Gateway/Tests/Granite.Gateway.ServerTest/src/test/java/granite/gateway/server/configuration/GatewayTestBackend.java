@@ -285,11 +285,10 @@ class GatewayTestBackend
             return;
         }
 
-        String reply =
-            revokedSessionIds.contains(sessionId)
-                ? "{\"success\":true,\"sessions\":[]}"
-                : "{\"success\":true,\"sessions\":[{\"sessionId\":\"" + sessionId
-                    + "\",\"expires\":\"" + Instant.now().plusSeconds(3600) + "\"}]}";
+        Instant expires =
+            revokedSessionIds.contains(sessionId) ? Instant.now().minusSeconds(1) : Instant.now().plusSeconds(3600);
+        String  reply   =
+            "{\"success\":true,\"sessions\":[{\"sessionId\":\"" + sessionId + "\",\"expires\":\"" + expires + "\"}]}";
 
         respond(exchange,reply.getBytes(StandardCharsets.UTF_8));
     }

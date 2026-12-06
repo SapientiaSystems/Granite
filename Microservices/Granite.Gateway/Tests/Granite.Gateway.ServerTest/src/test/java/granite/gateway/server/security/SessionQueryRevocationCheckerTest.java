@@ -123,6 +123,43 @@ class SessionQueryRevocationCheckerTest
         assertEquals(1,attempts.get());
     }
 
+    @Test
+    public void
+    aMissingSessionIsRejectedButNotCached()
+    {
+        responses.add(this::notFound);
+
+        assertFalse(checker.isActive(sessionToken("46")).block());
+        assertEquals(1,attempts.get());
+
+        responses.add(this::live);
+
+        assertTrue(checker.isActive(sessionToken("46")).block());
+        assertEquals(2,attempts.get());
+    }
+
+    @Test
+    public void
+    aClosedSessionIsCachedAsRevoked()
+    {
+        responses.add(this::closed);
+
+        assertFalse(checker.isActive(sessionToken("47")).block());
+        assertFalse(checker.isActive(sessionToken("47")).block());
+        assertEquals(1,attempts.get());
+    }
+
+    @Test
+    public void
+    aLiveSessionIsCached()
+    {
+        responses.add(this::live);
+
+        assertTrue(checker.isActive(sessionToken("48")).block());
+        assertTrue(checker.isActive(sessionToken("48")).block());
+        assertEquals(1,attempts.get());
+    }
+
     private Mono<ClientResponse>
     exchange(ClientRequest request)
     {
@@ -144,6 +181,30 @@ class SessionQueryRevocationCheckerTest
                     .create(HttpStatus.OK)
                     .header("Content-Type","application/json")
                     .body("{\"success\":true,\"sessions\":[{\"expires\":\"" + expires + "\"}]}")
+                    .build());
+    }
+
+    private Mono<ClientResponse>
+    notFound()
+    {
+        return reply("{\"success\":true,\"sessions\":[]}");
+    }
+
+    private Mono<ClientResponse>
+    closed()
+    {
+        return reply("{\"success\":true,\"sessions\":[{\"expires\":\"" + Instant.now().minusSeconds(1) + "\"}]}");
+    }
+
+    private static Mono<ClientResponse>
+    reply(String body)
+    {
+        return
+            Mono.just(
+                ClientResponse
+                    .create(HttpStatus.OK)
+                    .header("Content-Type","application/json")
+                    .body(body)
                     .build());
     }
 

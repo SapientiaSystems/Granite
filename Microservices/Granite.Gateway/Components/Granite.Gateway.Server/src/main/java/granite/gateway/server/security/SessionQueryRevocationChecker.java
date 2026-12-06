@@ -24,6 +24,7 @@ import java.time.format.DateTimeParseException;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeoutException;
 
@@ -104,8 +105,9 @@ class SessionQueryRevocationChecker
                                 logger.warn(
                                     "session revocation lookup failed; retrying once: {}",
                                     signal.failure().getMessage())))
-                .map(reply -> isLive(reply,now))
-                .doOnNext(active -> remember(sessionId,active,jwt,now))
+                .map(SessionQueryRevocationChecker::findExpires)
+                .doOnNext(expires -> expires.ifPresent(e -> remember(sessionId,e.isAfter(now),jwt,now)))
+                .map(expires -> expires.filter(e -> e.isAfter(now)).isPresent())
                 .onErrorResume(
                     e ->
                     {
@@ -135,17 +137,15 @@ class SessionQueryRevocationChecker
                 && authorities.contains(GraniteAuthorities.SCOPE_INTERNAL);
     }
 
-    private boolean
-    isLive(JsonNode reply,Instant now)
+    private static Optional<Instant>
+    findExpires(JsonNode reply)
     {
         JsonNode sessions = reply.path("sessions");
 
         if (!reply.path("success").asBoolean(false) || !sessions.isArray() || sessions.isEmpty())
-            return false;
+            return Optional.empty();
 
-        Instant expires = readInstant(sessions.get(0).path("expires"));
-
-        return expires != null && expires.isAfter(now);
+        return Optional.ofNullable(readInstant(sessions.get(0).path("expires")));
     }
 
     private void
