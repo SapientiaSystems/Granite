@@ -7,18 +7,18 @@ import { homeSections, homeViewOf, HOME_VIEW_PARAMETER } from "granite.web.navig
 
 describe("HomeSections", () =>
 {
-    it("offers Metrics then System", () =>
+    it("offers System then Metrics", () =>
     {
-        expect(homeSections.map(s => s.name)).toEqual(["Metrics","System"]);
+        expect(homeSections.map(s => s.name)).toEqual(["System","Metrics"]);
         expect(HOME_VIEW_PARAMETER).toBe("view");
     });
 
-    it("selects System only when asked and Metrics otherwise", () =>
+    it("selects Metrics only when asked and System otherwise", () =>
     {
         expect(homeViewOf("system")).toBe("system");
         expect(homeViewOf("metrics")).toBe("metrics");
-        expect(homeViewOf(null)).toBe("metrics");
-        expect(homeViewOf("other")).toBe("metrics");
+        expect(homeViewOf(null)).toBe("system");
+        expect(homeViewOf("other")).toBe("system");
     });
 });
 

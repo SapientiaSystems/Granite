@@ -32,7 +32,7 @@ export function HomeView(props: IHomeViewProps): ReactElement
     {
         const next: URLSearchParams = new URLSearchParams(parameters);
 
-        if (homeViewOf(value) === "metrics")
+        if (homeViewOf(value) === "system")
             next.delete(HOME_VIEW_PARAMETER);
         else
             next.set(HOME_VIEW_PARAMETER,homeViewOf(value));

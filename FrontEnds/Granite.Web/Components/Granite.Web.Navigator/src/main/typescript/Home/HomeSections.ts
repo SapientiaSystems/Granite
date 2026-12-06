@@ -15,13 +15,13 @@ export const HOME_VIEW_PARAMETER: string = "view";
 
 export const homeSections: Array<IHomeSection> =
 [
-    { view: "metrics", name: "Metrics", description: "Usage and activity" },
     { view: "system",  name: "System",  description: "Services, pods and databases" },
+    { view: "metrics", name: "Metrics", description: "Usage and activity" },
 ];
 
 export function homeViewOf(value: string | null | undefined): HomeViewName
 {
-    return value === "system" ? "system" : "metrics";
+    return value === "metrics" ? "metrics" : "system";
 }
 
 //////////////////////////////////////////////////////////////////////////////
