@@ -1,0 +1,74 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: granite-db
+  labels:
+    app: granite-db
+    system: granite-infra
+spec:
+  groups:
+    - name: granite-db
+      rules:
+        - alert: GraniteDbInstanceDown
+          expr: cnpg_collector_up{cluster="granite-db"} == 0
+          for: 1m
+          labels:
+            severity: critical
+          annotations:
+            summary: "granite-db instance {{ $labels.pod }} in {{ $labels.namespace }} cannot be scraped by its exporter"
+        - alert: GraniteDbInstanceMissing
+          expr: count by (namespace) (cnpg_collector_up{cluster="granite-db"}) < 3
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: "granite-db in {{ $labels.namespace }} runs {{ $value }} of 3 instances"
+        - alert: GraniteDbReplicasMissing
+          expr: max by (namespace) (cnpg_pg_replication_streaming_replicas) < 2
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: "granite-db primary in {{ $labels.namespace }} streams to {{ $value }} of 2 replicas"
+        - alert: GraniteDbNoReplica
+          expr: max by (namespace) (cnpg_pg_replication_streaming_replicas) == 0
+          for: 2m
+          labels:
+            severity: critical
+          annotations:
+            summary: "granite-db in {{ $labels.namespace }} has no streaming replica: commits are not protected and Help reads have no backend"
+        - alert: GraniteDbReplicationLag
+          expr: max by (namespace, pod) (cnpg_pg_replication_lag) > 30
+          for: 2m
+          labels:
+            severity: warning
+          annotations:
+            summary: "granite-db replica {{ $labels.pod }} in {{ $labels.namespace }} is {{ $value }}s behind"
+        - alert: GraniteDbWalArchivingFailing
+          expr: (cnpg_pg_stat_archiver_last_failed_time - cnpg_pg_stat_archiver_last_archived_time) > 0 and on (namespace, pod) cnpg_pg_replication_in_recovery == 0
+          for: 5m
+          labels:
+            severity: critical
+          annotations:
+            summary: "granite-db primary {{ $labels.pod }} in {{ $labels.namespace }} fails to archive WAL to the backup object store"
+        - alert: GraniteDbWalArchivingStalled
+          expr: cnpg_pg_stat_archiver_seconds_since_last_archival > 900 and on (namespace, pod) cnpg_pg_replication_in_recovery == 0
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: "granite-db primary {{ $labels.pod }} in {{ $labels.namespace }} has not archived WAL for {{ $value }}s"
+        - alert: GraniteDbBackupTooOld
+          expr: time() - max by (namespace) (barman_cloud_cloudnative_pg_io_last_available_backup_timestamp) > 129600
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: "granite-db in {{ $labels.namespace }} has no base backup newer than 36 hours"
+        - alert: GraniteDbConnectionsHigh
+          expr: sum by (namespace, pod) (cnpg_backends_total) / on (namespace, pod) max by (namespace, pod) (cnpg_pg_settings_setting{name="max_connections"}) > 0.8
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: "granite-db instance {{ $labels.pod }} in {{ $labels.namespace }} uses {{ $value | humanizePercentage }} of max_connections"

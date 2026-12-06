@@ -606,6 +606,69 @@ $CnpgManifest = "https://github.com/cloudnative-pg/cloudnative-pg/releases/downl
 $BarmanPluginVersion  = "0.16.0"
 $BarmanPluginManifest = "https://github.com/cloudnative-pg/plugin-barman-cloud/releases/download/v$BarmanPluginVersion/manifest.yaml"
 $DatabaseDir  = Join-Path $KubernetesDir "database\$DeployEnv"
+$MonitoringDir          = Join-Path $KubernetesDir "monitoring\$DeployEnv"
+$PrometheusStackVersion = "94.5.0"
+$CnpgDashboardChart     = "https://github.com/cloudnative-pg/grafana-dashboards/releases/download/cluster-v0.0.5/cluster-0.0.5.tgz"
+
+function Install-MonitoringStack {
+    Write-Host "Checking the monitoring stack (kube-prometheus-stack $PrometheusStackVersion)..." -ForegroundColor Cyan
+    kubectl create namespace monitoring --dry-run=client -o yaml | kubectl apply -f -
+    if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+    $ErrorActionPreference = "Continue"
+    kubectl -n monitoring get secret granite-grafana-admin 2>$null | Out-Null
+    $grafanaSecretExists = $LASTEXITCODE -eq 0
+    $ErrorActionPreference = "Stop"
+    if (-not $grafanaSecretExists) {
+        $grafanaTempDir = Join-Path ([System.IO.Path]::GetTempPath()) ("granite-grafana-" + [Guid]::NewGuid().ToString("N"))
+        New-Item -ItemType Directory -Force -Path $grafanaTempDir | Out-Null
+        & icacls $grafanaTempDir /inheritance:r /grant:r "$($env:USERNAME):(OI)(CI)F" | Out-Null
+        try {
+            $passwordBytes = New-Object byte[] 24
+            [System.Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($passwordBytes)
+            [System.IO.File]::WriteAllText((Join-Path $grafanaTempDir "admin-user"), "admin")
+            [System.IO.File]::WriteAllText((Join-Path $grafanaTempDir "admin-password"), [Convert]::ToBase64String($passwordBytes))
+            kubectl -n monitoring create secret generic granite-grafana-admin `
+                "--from-file=admin-user=$(Join-Path $grafanaTempDir 'admin-user')" `
+                "--from-file=admin-password=$(Join-Path $grafanaTempDir 'admin-password')"
+            $grafanaExit = $LASTEXITCODE
+        }
+        finally {
+            Remove-Item -Recurse -Force -ErrorAction SilentlyContinue $grafanaTempDir
+        }
+        if ($grafanaExit -ne 0) { exit $grafanaExit }
+    }
+    $ErrorActionPreference = "Continue"
+    helm repo add prometheus-community https://prometheus-community.github.io/helm-charts 2>$null | Out-Null
+    $ErrorActionPreference = "Stop"
+    helm repo update prometheus-community | Out-Null
+    helm upgrade --install kube-prometheus-stack prometheus-community/kube-prometheus-stack `
+        --namespace monitoring `
+        --version $PrometheusStackVersion `
+        -f (Join-Path $MonitoringDir "kube-prometheus-stack-values.yaml") `
+        --wait `
+        --timeout 10m
+    if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+    helm upgrade --install cnpg-grafana-dashboard $CnpgDashboardChart --namespace monitoring
+    if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+    Write-Host "  Grafana: http://localhost:3000 (user and password in Secret monitoring/granite-grafana-admin)" -ForegroundColor Green
+}
+
+function Set-DatabaseMonitoring {
+    if (-not (Test-Path $MonitoringDir)) { return }
+    if ($DeployEnv -eq "local") { Install-MonitoringStack }
+    $ErrorActionPreference = "Continue"
+    kubectl get crd podmonitors.monitoring.coreos.com 2>$null | Out-Null
+    $hasOperator = $LASTEXITCODE -eq 0
+    $ErrorActionPreference = "Stop"
+    if ($hasOperator) {
+        Write-Host "Applying database monitoring ($MonitoringDir)..." -ForegroundColor Cyan
+        kubectl apply -k $MonitoringDir
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+    }
+    else {
+        Write-Host "  The Prometheus operator is not installed in this cluster; database monitoring skipped." -ForegroundColor Yellow
+    }
+}
 
 function Install-CnpgOperator {
     Write-Host "Checking for the CloudNativePG operator $CnpgVersion..." -ForegroundColor Cyan
@@ -760,6 +823,7 @@ if (Test-Path $DatabaseDir) {
     }
     kubectl -n $Namespace delete deployment/granite-pgbouncer service/granite-pgbouncer secret/granite-pgbouncer --ignore-not-found
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+    Set-DatabaseMonitoring
 }
 else {
     Write-Host "Deploying granite-pgbouncer..." -ForegroundColor Cyan

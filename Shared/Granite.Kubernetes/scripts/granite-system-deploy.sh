@@ -522,6 +522,46 @@ CNPG_MANIFEST="https://github.com/cloudnative-pg/cloudnative-pg/releases/downloa
 BARMAN_PLUGIN_VERSION="0.16.0"
 BARMAN_PLUGIN_MANIFEST="https://github.com/cloudnative-pg/plugin-barman-cloud/releases/download/v${BARMAN_PLUGIN_VERSION}/manifest.yaml"
 DATABASE_DIR="$KUBERNETES_DIR/database/$DEPLOY_ENV"
+MONITORING_DIR="$KUBERNETES_DIR/monitoring/$DEPLOY_ENV"
+PROMETHEUS_STACK_VERSION="94.5.0"
+CNPG_DASHBOARD_CHART="https://github.com/cloudnative-pg/grafana-dashboards/releases/download/cluster-v0.0.5/cluster-0.0.5.tgz"
+
+ensure_monitoring_stack() {
+    say "Checking the monitoring stack (kube-prometheus-stack $PROMETHEUS_STACK_VERSION)..." "$CYAN"
+    kubectl create namespace monitoring --dry-run=client -o yaml | kubectl apply -f -
+    if ! kubectl -n monitoring get secret granite-grafana-admin >/dev/null 2>&1; then
+        local grafana_tmp_dir grafana_status=0
+        grafana_tmp_dir="$(umask 077 && mktemp -d)"
+        printf 'admin' > "$grafana_tmp_dir/admin-user"
+        openssl rand -base64 24 | tr -d '\r\n' > "$grafana_tmp_dir/admin-password"
+        kubectl -n monitoring create secret generic granite-grafana-admin \
+            --from-file=admin-user="$grafana_tmp_dir/admin-user" \
+            --from-file=admin-password="$grafana_tmp_dir/admin-password" || grafana_status=$?
+        rm -rf "$grafana_tmp_dir"
+        if (( grafana_status != 0 )); then exit "$grafana_status"; fi
+    fi
+    helm repo add prometheus-community https://prometheus-community.github.io/helm-charts >/dev/null 2>&1 || true
+    helm repo update prometheus-community >/dev/null
+    helm upgrade --install kube-prometheus-stack prometheus-community/kube-prometheus-stack \
+        --namespace monitoring \
+        --version "$PROMETHEUS_STACK_VERSION" \
+        -f "$MONITORING_DIR/kube-prometheus-stack-values.yaml" \
+        --wait \
+        --timeout 10m
+    helm upgrade --install cnpg-grafana-dashboard "$CNPG_DASHBOARD_CHART" --namespace monitoring
+    say "  Grafana: http://localhost:3000 (user and password in Secret monitoring/granite-grafana-admin)" "$GREEN"
+}
+
+apply_database_monitoring() {
+    if [[ ! -d "$MONITORING_DIR" ]]; then return 0; fi
+    if [[ "$DEPLOY_ENV" == "local" ]]; then ensure_monitoring_stack; fi
+    if kubectl get crd podmonitors.monitoring.coreos.com >/dev/null 2>&1; then
+        say "Applying database monitoring ($MONITORING_DIR)..." "$CYAN"
+        kubectl apply -k "$MONITORING_DIR"
+    else
+        say "  The Prometheus operator is not installed in this cluster; database monitoring skipped." "$YELLOW"
+    fi
+}
 
 database_credentials() {
     db_user="${DB_USERNAME:-}"
@@ -633,6 +673,7 @@ if [[ -d "$DATABASE_DIR" ]]; then
         kubectl -n "$NAMESPACE" rollout status "deployment/$pooler" --timeout=180s
     done
     kubectl -n "$NAMESPACE" delete deployment/granite-pgbouncer service/granite-pgbouncer secret/granite-pgbouncer --ignore-not-found
+    apply_database_monitoring
 else
     say "Deploying granite-pgbouncer..." "$CYAN"
     pgbouncer_user="${DB_USERNAME:-}"
