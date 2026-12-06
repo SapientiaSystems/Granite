@@ -18,6 +18,8 @@ import type { HandleUsersInputRequest, HandleUsersInputReply,
               GetFeedbackReviewOutputRequest, GetFeedbackReviewOutputReply,
               GetSurveyReviewOutputRequest, GetSurveyReviewOutputReply,
               GetHomeOutputRequest, GetHomeOutputReply,
+              GetSystemOutputRequest, GetSystemOutputReply,
+              HandleSystemInputRequest, HandleSystemInputReply,
               HandleSessionsInputRequest, HandleSessionsInputReply,
               GetSessionsOutputRequest, GetSessionsOutputReply,
               HandleSessionInputRequest, HandleSessionInputReply,
@@ -144,6 +146,20 @@ class GraniteFrontEndControllerServiceClient
     {
         return this.doPost<GetHomeOutputReply,GetHomeOutputRequest>(
             "get-home-output",
+            this.initializeRequest(request));
+    }
+
+    getSystemOutput(request: GetSystemOutputRequest): ICompletionStage<GetSystemOutputReply>
+    {
+        return this.doPost<GetSystemOutputReply,GetSystemOutputRequest>(
+            "get-system-output",
+            this.initializeRequest(request));
+    }
+
+    handleSystemInput(request: HandleSystemInputRequest): ICompletionStage<HandleSystemInputReply>
+    {
+        return this.doPost<HandleSystemInputReply,HandleSystemInputRequest>(
+            "handle-system-input",
             this.initializeRequest(request));
     }
 

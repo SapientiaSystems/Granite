@@ -57,6 +57,12 @@ interface IGraniteFrontEndControllerService
     CompletionStage<GetHomeOutputReply>
     getHomeOutput(GetHomeOutputRequest request);
 
+    CompletionStage<GetSystemOutputReply>
+    getSystemOutput(GetSystemOutputRequest request);
+
+    CompletionStage<HandleSystemInputReply>
+    handleSystemInput(HandleSystemInputRequest request);
+
     CompletionStage<HandleSessionsInputReply>
     handleSessionsInput(HandleSessionsInputRequest request);
 

@@ -4,8 +4,10 @@
 
 package granite.frontendcontroller.server.control.home;
 
+import granite.client.service.requestreply.FindAllClientsRequest;
 import granite.feedback.service.requestreply.FindAllFeedbackReply;
 import granite.feedback.service.requestreply.FindAllFeedbackRequest;
+import granite.frontendcontroller.server.application.GraniteClientServiceClients;
 import granite.frontendcontroller.server.application.GraniteHelpServiceClients;
 import granite.frontendcontroller.service.requestreply.HomeOutput;
 import granite.session.client.requestreply.ISessionQueryServiceClient;
@@ -30,19 +32,22 @@ import java.util.function.Supplier;
 public
 class HomeMetricsLoader
 {
-    private final GraniteHelpServiceClients  clients;
-    private final IUserQueryServiceClient    userQueryClient;
-    private final ISessionQueryServiceClient sessionQueryClient;
-    private final HomeMetricsCalculator      calculator;
+    private final GraniteHelpServiceClients   clients;
+    private final GraniteClientServiceClients apiClients;
+    private final IUserQueryServiceClient     userQueryClient;
+    private final ISessionQueryServiceClient  sessionQueryClient;
+    private final HomeMetricsCalculator       calculator;
 
     public
     HomeMetricsLoader(
-        GraniteHelpServiceClients  clients,
-        IUserQueryServiceClient    userQueryClient,
-        ISessionQueryServiceClient sessionQueryClient,
-        HomeMetricsCalculator      calculator)
+        GraniteHelpServiceClients   clients,
+        GraniteClientServiceClients apiClients,
+        IUserQueryServiceClient     userQueryClient,
+        ISessionQueryServiceClient  sessionQueryClient,
+        HomeMetricsCalculator       calculator)
     {
         this.clients            = clients;
+        this.apiClients         = apiClients;
         this.userQueryClient    = userQueryClient;
         this.sessionQueryClient = sessionQueryClient;
         this.calculator         = calculator;
@@ -68,6 +73,14 @@ class HomeMetricsLoader
 
                             output.setUsers(calculator.users(all)).setUserName(userName(all,callerUserId));
                         }
+                    });
+        CompletableFuture<Void> apiClientMetrics =
+            read(() -> apiClients.getClientQueryClient().findAllClients(new FindAllClientsRequest()),"clients",failures)
+                .thenAccept(
+                    reply ->
+                    {
+                        if (succeeded(reply == null ? null : reply.isSuccess(),reply == null ? null : reply.getFailureMessage(),"clients",failures))
+                            output.setClients(calculator.clients(reply.getClients() == null ? List.of() : reply.getClients()));
                     });
         CompletableFuture<Void> sessions =
             read(() -> sessionQueryClient.findSessions(new FindSessionsRequest().setIncludeClosed(true)),"sessions",failures)
@@ -96,7 +109,7 @@ class HomeMetricsLoader
 
         return
             CompletableFuture
-                .allOf(users,sessions,feedback,survey)
+                .allOf(users,apiClientMetrics,sessions,feedback,survey)
                 .thenApply(v -> output.setFailureMessages(new ArrayList<>(failures)));
     }
 

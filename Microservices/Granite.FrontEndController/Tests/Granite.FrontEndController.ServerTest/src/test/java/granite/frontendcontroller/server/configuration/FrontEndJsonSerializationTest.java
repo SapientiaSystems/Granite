@@ -5,50 +5,60 @@
 package granite.frontendcontroller.server.configuration;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import granite.content.service.requestreply.ContentKind;
+import granite.feedback.service.requestreply.FeedbackType;
+import granite.frontendcontroller.service.requestreply.AgentInput;
+import granite.frontendcontroller.service.requestreply.ContentInput;
+import granite.frontendcontroller.service.requestreply.FeedbackInput;
+import granite.frontendcontroller.service.requestreply.GetHomeOutputReply;
 import granite.frontendcontroller.service.requestreply.GetPreferencesOutputReply;
 import granite.frontendcontroller.service.requestreply.GetSessionOutputReply;
-import granite.frontendcontroller.service.requestreply.GetHomeOutputReply;
+import granite.frontendcontroller.service.requestreply.GetSessionsOutputReply;
+import granite.frontendcontroller.service.requestreply.GetSystemOutputReply;
 import granite.frontendcontroller.service.requestreply.GetUsersOutputReply;
+import granite.frontendcontroller.service.requestreply.HandleAgentInputRequest;
+import granite.frontendcontroller.service.requestreply.HandleContentInputRequest;
+import granite.frontendcontroller.service.requestreply.HandleFeedbackInputRequest;
+import granite.frontendcontroller.service.requestreply.HandlePreferencesInputRequest;
+import granite.frontendcontroller.service.requestreply.HandleSessionInputReply;
+import granite.frontendcontroller.service.requestreply.HandleSessionInputRequest;
+import granite.frontendcontroller.service.requestreply.HandleSessionsInputRequest;
+import granite.frontendcontroller.service.requestreply.HandleSurveyInputRequest;
+import granite.frontendcontroller.service.requestreply.HandleSystemInputRequest;
+import granite.frontendcontroller.service.requestreply.HandleUsersInputRequest;
 import granite.frontendcontroller.service.requestreply.HomeAverageData;
 import granite.frontendcontroller.service.requestreply.HomeBreakdownData;
+import granite.frontendcontroller.service.requestreply.HomeClientMetrics;
 import granite.frontendcontroller.service.requestreply.HomeCountData;
 import granite.frontendcontroller.service.requestreply.HomeOutput;
 import granite.frontendcontroller.service.requestreply.HomeSessionMetrics;
 import granite.frontendcontroller.service.requestreply.HomeSurveyMetrics;
 import granite.frontendcontroller.service.requestreply.HomeUserMetrics;
-import granite.frontendcontroller.service.requestreply.HandlePreferencesInputRequest;
 import granite.frontendcontroller.service.requestreply.PreferenceDefinitionData;
 import granite.frontendcontroller.service.requestreply.PreferencesInput;
 import granite.frontendcontroller.service.requestreply.PreferencesOutput;
-import granite.frontendcontroller.service.requestreply.HandleSessionInputReply;
-import granite.frontendcontroller.service.requestreply.HandleSessionInputRequest;
-import granite.frontendcontroller.service.requestreply.HandleUsersInputRequest;
+import granite.frontendcontroller.service.requestreply.RoleData;
 import granite.frontendcontroller.service.requestreply.SessionInput;
 import granite.frontendcontroller.service.requestreply.SessionOutput;
-import granite.frontendcontroller.service.requestreply.UsersInput;
-import granite.frontendcontroller.service.requestreply.UsersOutput;
-import granite.frontendcontroller.service.requestreply.RoleData;
-import granite.feedback.service.requestreply.FeedbackType;
-import granite.frontendcontroller.service.requestreply.FeedbackInput;
-import granite.frontendcontroller.service.requestreply.HandleFeedbackInputRequest;
-import granite.frontendcontroller.service.requestreply.HandleSurveyInputRequest;
-import granite.frontendcontroller.service.requestreply.ContentInput;
-import granite.frontendcontroller.service.requestreply.AgentInput;
-import granite.frontendcontroller.service.requestreply.HandleAgentInputRequest;
-import granite.frontendcontroller.service.requestreply.HandleContentInputRequest;
-import granite.content.service.requestreply.ContentKind;
-import granite.frontendcontroller.service.requestreply.SurveyInput;
-import granite.frontendcontroller.service.requestreply.GetSessionsOutputReply;
-import granite.frontendcontroller.service.requestreply.HandleSessionsInputRequest;
 import granite.frontendcontroller.service.requestreply.SessionRowData;
 import granite.frontendcontroller.service.requestreply.SessionsInput;
 import granite.frontendcontroller.service.requestreply.SessionsOutput;
+import granite.frontendcontroller.service.requestreply.SurveyInput;
+import granite.frontendcontroller.service.requestreply.SystemOutput;
+import granite.frontendcontroller.service.requestreply.UsersInput;
+import granite.frontendcontroller.service.requestreply.UsersOutput;
+import granite.systemdescriptor.service.requestreply.ElementState;
+import granite.systemdescriptor.service.requestreply.PodStatusData;
+import granite.systemdescriptor.service.requestreply.SystemDescriptorData;
+import granite.systemdescriptor.service.requestreply.SystemStatusData;
+import granite.systemdescriptor.service.requestreply.WorkloadStatusData;
 import granite.user.service.requestreply.UserData;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import strata.foundation.core.mapper.ObjectMapperSupplier;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -160,6 +170,7 @@ class FrontEndJsonSerializationTest
                         .setRoles(List.of("Admin"))
                         .setGenerated("2026-11-02T18:00:00Z")
                         .setUsers(new HomeUserMetrics().setTotal(2).setByRole(List.of(new HomeCountData("ROLE_ADMIN","Admin",1))))
+                        .setClients(new HomeClientMetrics().setTotal(3).setEnabled(2).setByStatus(List.of(new HomeCountData("ENABLED","Enabled",2))))
                         .setSessions(new HomeSessionMetrics().setOpen(3).setDailyLogins(List.of(new HomeBreakdownData("2026-11-02","2",Map.of("OKTA",4L)))))
                         .setSurvey(new HomeSurveyMetrics().setAverages(List.of(new HomeAverageData("satisfied","Satisfied?",4.25)))));
 
@@ -172,6 +183,45 @@ class FrontEndJsonSerializationTest
         assertEquals(4L,actual.getOutput().getSessions().getDailyLogins().get(0).getCounts().get("OKTA"));
         assertEquals(4.25,actual.getOutput().getSurvey().getAverages().get(0).getAverage());
         assertNull(actual.getOutput().getFeedback());
+        assertEquals(2L,actual.getOutput().getClients().getEnabled());
+    }
+
+    @Test
+    public void
+    systemReplyRoundTrips()
+        throws Exception
+    {
+        GetSystemOutputReply reply =
+            new GetSystemOutputReply()
+                .setSuccess(true)
+                .setOutput(
+                    new SystemOutput()
+                        .setCanRediscover(true)
+                        .setDescriptor(new SystemDescriptorData().setSystemKey("granite-local").setDiscovered(Instant.parse("2026-12-06T10:00:00Z")))
+                        .setStatus(
+                            new SystemStatusData()
+                                .setState(ElementState.DEGRADED)
+                                .setChecked(Instant.parse("2026-12-06T10:00:05Z"))
+                                .setServices(List.of(new WorkloadStatusData().setName("granite-help-queryhost").setReady(1).setPods(List.of(new PodStatusData().setName("p").setReady(true)))))));
+
+        String               json   = mapper.writeValueAsString(reply);
+        GetSystemOutputReply actual = mapper.readValue(json,GetSystemOutputReply.class);
+
+        assertEquals("granite-local",actual.getOutput().getDescriptor().getSystemKey());
+        assertEquals(ElementState.DEGRADED,actual.getOutput().getStatus().getState());
+        assertEquals(Instant.parse("2026-12-06T10:00:05Z"),actual.getOutput().getStatus().getChecked());
+        assertEquals("p",actual.getOutput().getStatus().getServices().get(0).getPods().get(0).getName());
+        assertEquals(true,actual.getOutput().isCanRediscover());
+    }
+
+    @Test
+    public void
+    systemRequestBindsSystemInputWithoutTypeProperty()
+        throws Exception
+    {
+        String json = "{\"input\":{\"source\":\"Home.System\",\"command\":\"Rediscover\",\"destination\":\"SystemView\"}}";
+
+        assertEquals("Home.System->Rediscover->SystemView",mapper.readValue(json,HandleSystemInputRequest.class).getInput().getKey());
     }
 
     @Test

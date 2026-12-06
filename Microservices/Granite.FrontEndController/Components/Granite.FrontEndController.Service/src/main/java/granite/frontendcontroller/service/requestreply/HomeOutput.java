@@ -17,6 +17,7 @@ class HomeOutput
     private List<String>        roles;
     private String              generated;
     private HomeUserMetrics     users;
+    private HomeClientMetrics   clients;
     private HomeSessionMetrics  sessions;
     private HomeFeedbackMetrics feedback;
     private HomeSurveyMetrics   survey;
@@ -30,6 +31,7 @@ class HomeOutput
         roles           = new ArrayList<>();
         generated       = null;
         users           = null;
+        clients         = null;
         sessions        = null;
         feedback        = null;
         survey          = null;
@@ -93,6 +95,13 @@ class HomeOutput
     }
 
     public HomeOutput
+    setClients(HomeClientMetrics c)
+    {
+        clients = c;
+        return this;
+    }
+
+    public HomeOutput
     setSessions(HomeSessionMetrics s)
     {
         sessions = s;
@@ -131,6 +140,9 @@ class HomeOutput
 
     public HomeUserMetrics
     getUsers() { return users; }
+
+    public HomeClientMetrics
+    getClients() { return clients; }
 
     public HomeSessionMetrics
     getSessions() { return sessions; }

@@ -4,6 +4,7 @@
 
 package granite.frontendcontroller.server.control.home;
 
+import granite.client.service.requestreply.ClientData;
 import granite.feedback.service.requestreply.FeedbackData;
 import granite.feedback.service.requestreply.FeedbackStatus;
 import granite.feedback.service.requestreply.FeedbackType;
@@ -12,6 +13,7 @@ import granite.foundation.core.security.RoleDefinition;
 import granite.frontendcontroller.server.control.survey.SurveyReviewLoader;
 import granite.frontendcontroller.service.requestreply.HomeAverageData;
 import granite.frontendcontroller.service.requestreply.HomeBreakdownData;
+import granite.frontendcontroller.service.requestreply.HomeClientMetrics;
 import granite.frontendcontroller.service.requestreply.HomeCountData;
 import granite.frontendcontroller.service.requestreply.HomeFeedbackMetrics;
 import granite.frontendcontroller.service.requestreply.HomeSessionMetrics;
@@ -39,14 +41,17 @@ import java.util.function.Function;
 public
 class HomeMetricsCalculator
 {
-    public static final int      LOGIN_DAYS  = 14;
-    public static final int      RECENT_DAYS = 7;
-    public static final Duration HOUR        = Duration.ofHours(1);
-    public static final String   OPEN        = "OPEN";
-    public static final String   EXPIRED     = "EXPIRED";
-    public static final String   HIGH        = "HIGH";
-    public static final String   NEUTRAL     = "NEUTRAL";
-    public static final String   LOW         = "LOW";
+    public static final int      LOGIN_DAYS    = 14;
+    public static final int      RECENT_DAYS   = 7;
+    public static final Duration HOUR          = Duration.ofHours(1);
+    public static final String   OPEN          = "OPEN";
+    public static final String   EXPIRED       = "EXPIRED";
+    public static final String   HIGH          = "HIGH";
+    public static final String   NEUTRAL       = "NEUTRAL";
+    public static final String   LOW           = "LOW";
+    public static final String   ENABLED       = "ENABLED";
+    public static final String   DISABLED      = "DISABLED";
+    public static final Duration CLIENT_EXPIRY = Duration.ofDays(30);
 
     private static final List<String>       OUTCOMES      = List.of(OPEN,"LOGOUT",EXPIRED,"REPLACED","DISPLACED","ADMIN","REVOKED_SECURITY");
     private static final Map<String,String> OUTCOME_LABEL =
@@ -111,6 +116,40 @@ class HomeMetricsCalculator
                 .setTotal(users.size())
                 .setOktaLinked(oktaLinked)
                 .setByRole(byRole);
+    }
+
+    public HomeClientMetrics
+    clients(List<ClientData> clients)
+    {
+        Instant now          = now();
+        Instant expiryCutoff = now.plus(CLIENT_EXPIRY);
+        Instant usedSince    = now.minus(Duration.ofDays(RECENT_DAYS));
+        long    enabled      = 0;
+        long    expiringSoon = 0;
+        long    recentlyUsed = 0;
+
+        for (ClientData client : clients)
+        {
+            if (client.isEnabled())
+                enabled++;
+
+            if (client.getSecretExpiresAt() != null && client.getSecretExpiresAt().isAfter(now) && !client.getSecretExpiresAt().isAfter(expiryCutoff))
+                expiringSoon++;
+
+            if (client.getLastTokenIssuedAt() != null && !client.getLastTokenIssuedAt().isBefore(usedSince))
+                recentlyUsed++;
+        }
+
+        return
+            new HomeClientMetrics()
+                .setTotal(clients.size())
+                .setEnabled(enabled)
+                .setExpiringSoon(expiringSoon)
+                .setRecentlyUsed(recentlyUsed)
+                .setByStatus(
+                    List.of(
+                        new HomeCountData(ENABLED,"Enabled",enabled),
+                        new HomeCountData(DISABLED,"Disabled",clients.size() - enabled)));
     }
 
     public HomeSessionMetrics

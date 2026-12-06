@@ -11,6 +11,8 @@ import granite.feedback.client.requestreply.IFeedbackCommandServiceClient;
 import granite.feedback.client.requestreply.IFeedbackQueryServiceClient;
 import granite.survey.client.requestreply.ISurveyCommandServiceClient;
 import granite.survey.client.requestreply.ISurveyQueryServiceClient;
+import granite.systemdescriptor.client.requestreply.ISystemDescriptorCommandServiceClient;
+import granite.systemdescriptor.client.requestreply.ISystemDescriptorQueryServiceClient;
 
 import java.util.Objects;
 import java.util.function.Supplier;
@@ -18,24 +20,28 @@ import java.util.function.Supplier;
 public
 class GraniteHelpServiceClients
 {
-    private Supplier<IFeedbackCommandServiceClient> feedbackCommandClient;
-    private Supplier<IFeedbackQueryServiceClient>   feedbackQueryClient;
-    private Supplier<ISurveyCommandServiceClient>   surveyCommandClient;
-    private Supplier<ISurveyQueryServiceClient>     surveyQueryClient;
-    private Supplier<IContentQueryServiceClient>    contentQueryClient;
-    private Supplier<IAgentCommandServiceClient>    agentCommandClient;
-    private Supplier<IAgentQueryServiceClient>      agentQueryClient;
+    private Supplier<IFeedbackCommandServiceClient>         feedbackCommandClient;
+    private Supplier<IFeedbackQueryServiceClient>           feedbackQueryClient;
+    private Supplier<ISurveyCommandServiceClient>           surveyCommandClient;
+    private Supplier<ISurveyQueryServiceClient>             surveyQueryClient;
+    private Supplier<IContentQueryServiceClient>            contentQueryClient;
+    private Supplier<IAgentCommandServiceClient>            agentCommandClient;
+    private Supplier<IAgentQueryServiceClient>              agentQueryClient;
+    private Supplier<ISystemDescriptorCommandServiceClient> systemDescriptorCommandClient;
+    private Supplier<ISystemDescriptorQueryServiceClient>   systemDescriptorQueryClient;
 
     public
     GraniteHelpServiceClients()
     {
-        feedbackCommandClient = unavailable("feedback command");
-        feedbackQueryClient   = unavailable("feedback query");
-        surveyCommandClient   = unavailable("survey command");
-        surveyQueryClient     = unavailable("survey query");
-        contentQueryClient    = unavailable("content query");
-        agentCommandClient    = unavailable("agent command");
-        agentQueryClient      = unavailable("agent query");
+        feedbackCommandClient         = unavailable("feedback command");
+        feedbackQueryClient           = unavailable("feedback query");
+        surveyCommandClient           = unavailable("survey command");
+        surveyQueryClient             = unavailable("survey query");
+        contentQueryClient            = unavailable("content query");
+        agentCommandClient            = unavailable("agent command");
+        agentQueryClient              = unavailable("agent query");
+        systemDescriptorCommandClient = unavailable("system descriptor command");
+        systemDescriptorQueryClient   = unavailable("system descriptor query");
     }
 
     public GraniteHelpServiceClients
@@ -87,6 +93,20 @@ class GraniteHelpServiceClients
         return this;
     }
 
+    public GraniteHelpServiceClients
+    setSystemDescriptorCommandClient(Supplier<ISystemDescriptorCommandServiceClient> supplier)
+    {
+        systemDescriptorCommandClient = memoize(Objects.requireNonNull(supplier,"supplier"));
+        return this;
+    }
+
+    public GraniteHelpServiceClients
+    setSystemDescriptorQueryClient(Supplier<ISystemDescriptorQueryServiceClient> supplier)
+    {
+        systemDescriptorQueryClient = memoize(Objects.requireNonNull(supplier,"supplier"));
+        return this;
+    }
+
     public IFeedbackCommandServiceClient
     getFeedbackCommandClient() { return feedbackCommandClient.get(); }
 
@@ -107,6 +127,12 @@ class GraniteHelpServiceClients
 
     public IAgentQueryServiceClient
     getAgentQueryClient() { return agentQueryClient.get(); }
+
+    public ISystemDescriptorCommandServiceClient
+    getSystemDescriptorCommandClient() { return systemDescriptorCommandClient.get(); }
+
+    public ISystemDescriptorQueryServiceClient
+    getSystemDescriptorQueryClient() { return systemDescriptorQueryClient.get(); }
 
     private static <T> Supplier<T>
     unavailable(String name)
