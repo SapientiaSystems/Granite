@@ -74,6 +74,16 @@ patches:
         path: /spec/rules/0/http/paths/2
       - op: test
         path: /spec/rules/0/http/paths/2/path
+        value: /systemdescriptor-command-service
+      - op: remove
+        path: /spec/rules/0/http/paths/2
+      - op: test
+        path: /spec/rules/0/http/paths/2/path
+        value: /systemdescriptor-query-service
+      - op: remove
+        path: /spec/rules/0/http/paths/2
+      - op: test
+        path: /spec/rules/0/http/paths/2/path
         value: /survey-command-service
       - op: remove
         path: /spec/rules/0/http/paths/2

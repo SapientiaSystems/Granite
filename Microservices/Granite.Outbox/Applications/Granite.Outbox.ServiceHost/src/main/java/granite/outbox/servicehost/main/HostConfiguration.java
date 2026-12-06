@@ -19,6 +19,9 @@ import granite.content.service.event.ContentEvent;
 import granite.outbox.server.client.ClientEventOutboxEventReceiver;
 import granite.outbox.server.client.KafkaAvroClientEventSender;
 import granite.client.service.event.ClientEvent;
+import granite.outbox.server.systemdescriptor.KafkaAvroSystemDescriptorEventSender;
+import granite.outbox.server.systemdescriptor.SystemDescriptorEventOutboxEventReceiver;
+import granite.systemdescriptor.service.event.SystemDescriptorEvent;
 import granite.outbox.server.session.SessionEventOutboxEventReceiver;
 import granite.outbox.server.session.KafkaAvroSessionEventSender;
 import granite.session.service.event.SessionEvent;
@@ -112,7 +115,14 @@ class HostConfiguration
                     new SessionEventOutboxEventReceiver(
                         new KafkaAvroSessionEventSender(
                             provider,
-                            topic(configuration,"sessionevent")))));
+                            topic(configuration,"sessionevent"))),
+                    SystemDescriptorEvent
+                        .class
+                        .getSimpleName(),
+                    new SystemDescriptorEventOutboxEventReceiver(
+                        new KafkaAvroSystemDescriptorEventSender(
+                            provider,
+                            topic(configuration,"systemdescriptorevent")))));
 
         receivers.putAll(new NotificationReceivers(configuration).get());
         return () -> receivers;

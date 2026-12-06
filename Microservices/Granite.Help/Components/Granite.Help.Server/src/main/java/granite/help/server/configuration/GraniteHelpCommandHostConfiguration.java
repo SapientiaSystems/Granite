@@ -23,6 +23,7 @@ import granite.content.service.event.IContentEventSender;
 import granite.feedback.server.configuration.GraniteFeedbackCommandModule;
 import granite.foundation.core.configuration.GraniteGroupedCommandHostConfiguration;
 import granite.survey.server.configuration.GraniteSurveyCommandModule;
+import granite.systemdescriptor.server.configuration.GraniteSystemDescriptorCommandModule;
 import jakarta.ws.rs.client.ClientBuilder;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -45,7 +46,8 @@ import java.util.function.Supplier;
     GraniteContentCommandModule.class,
     GraniteAgentCommandModule.class,
     GraniteFeedbackCommandModule.class,
-    GraniteSurveyCommandModule.class})
+    GraniteSurveyCommandModule.class,
+    GraniteSystemDescriptorCommandModule.class})
 public
 class GraniteHelpCommandHostConfiguration
     extends GraniteGroupedCommandHostConfiguration

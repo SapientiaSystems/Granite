@@ -422,6 +422,7 @@ class GraniteGatewayServerConfiguration
                 "/user-*-service/**",
                 "/session-*-service/**",
                 "/client-*-service/**",
+                "/systemdescriptor-*-service/**",
                 "/outbox-service/**");
     }
 
@@ -506,6 +507,8 @@ class GraniteGatewayServerConfiguration
                     "/agent-command-service/**",
                     "/content-query-service/**",
                     "/content-command-service/**",
+                    "/systemdescriptor-query-service/**",
+                    "/systemdescriptor-command-service/**",
                     "/outbox-service/**")
                     .hasAuthority(GraniteAuthorities.SCOPE_INTERNAL);
 
@@ -531,7 +534,9 @@ class GraniteGatewayServerConfiguration
                 "/frontendcontroller-user-service/get-agent-output",
                 "/frontendcontroller-admin-service/get-agent-output",
                 "/frontendcontroller-user-service/handle-agent-input",
-                "/frontendcontroller-admin-service/handle-agent-input")
+                "/frontendcontroller-admin-service/handle-agent-input",
+                "/frontendcontroller-user-service/get-system-output",
+                "/frontendcontroller-admin-service/get-system-output")
                 .authenticated()
             .pathMatchers(
                 HttpMethod.POST,
@@ -566,7 +571,8 @@ class GraniteGatewayServerConfiguration
                 "/survey-query-service/**",
                 "/content-query-service/**",
                 "/agent-query-service/**",
-                "/client-query-service/**")
+                "/client-query-service/**",
+                "/systemdescriptor-query-service/**")
                 .hasAnyAuthority(readers)
             .pathMatchers(
                 HttpMethod.POST,
@@ -579,7 +585,9 @@ class GraniteGatewayServerConfiguration
                 "/frontendcontroller-admin-service/handle-feedback-review-input",
                 "/frontendcontroller-admin-service/handle-survey-review-input",
                 "/frontendcontroller-user-service/handle-clients-input",
-                "/frontendcontroller-admin-service/handle-clients-input")
+                "/frontendcontroller-admin-service/handle-clients-input",
+                "/frontendcontroller-user-service/handle-system-input",
+                "/frontendcontroller-admin-service/handle-system-input")
                 .hasAnyAuthority(admins)
             .pathMatchers(
                 "/frontendcontroller-user-service/handle-input",
@@ -593,6 +601,7 @@ class GraniteGatewayServerConfiguration
                 "/content-command-service/**",
                 "/agent-command-service/**",
                 "/client-command-service/**",
+                "/systemdescriptor-command-service/**",
                 "/outbox-service/**")
                 .hasAnyAuthority(admins);
 
@@ -667,6 +676,18 @@ class GraniteGatewayServerConfiguration
             "feedback-query-route",
             "/feedback-query-service/**",
             "granite.feedback-query-service.host",
+            environment);
+        addRoute(
+            routes,
+            "systemdescriptor-command-route",
+            "/systemdescriptor-command-service/**",
+            "granite.systemdescriptor-command-service.host",
+            environment);
+        addRoute(
+            routes,
+            "systemdescriptor-query-route",
+            "/systemdescriptor-query-service/**",
+            "granite.systemdescriptor-query-service.host",
             environment);
         addRoute(
             routes,

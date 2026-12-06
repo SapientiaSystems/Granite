@@ -19,6 +19,9 @@ IMAGES=(
     granite-feedback-commandhost
     granite-feedback-queryhost
     granite-feedback-testsuite
+    granite-systemdescriptor-commandhost
+    granite-systemdescriptor-queryhost
+    granite-systemdescriptor-testsuite
     granite-foundation-testsuite
     granite-frontendcontroller-adminhost
     granite-frontendcontroller-testsuite

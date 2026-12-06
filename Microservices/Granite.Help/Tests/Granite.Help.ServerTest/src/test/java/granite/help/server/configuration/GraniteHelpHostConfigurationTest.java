@@ -28,6 +28,13 @@ import granite.survey.server.platform.SurveyQueryServiceController;
 import granite.survey.service.event.ISurveyEventSender;
 import granite.survey.service.requestreply.ISurveyCommandService;
 import granite.survey.service.requestreply.ISurveyQueryService;
+import granite.systemdescriptor.server.application.ISystemStatusChecker;
+import granite.systemdescriptor.server.platform.SystemDescriptorCommandServiceController;
+import granite.systemdescriptor.server.platform.SystemDescriptorQueryServiceController;
+import granite.systemdescriptor.server.platform.SystemDescriptorSynchronizer;
+import granite.systemdescriptor.service.event.ISystemDescriptorEventSender;
+import granite.systemdescriptor.service.requestreply.ISystemDescriptorCommandService;
+import granite.systemdescriptor.service.requestreply.ISystemDescriptorQueryService;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
@@ -37,8 +44,8 @@ import org.springdoc.core.models.GroupedOpenApi;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.web.context.request.RequestContextHolder;
-import strata.server.spring.inject.RequestAttributeMap;
 import strata.outbox.core.repository.IOutboxEventRepository;
+import strata.server.spring.inject.RequestAttributeMap;
 
 import java.util.List;
 import java.util.Set;
@@ -78,22 +85,26 @@ class GraniteHelpHostConfigurationTest
                     AgentCommandServiceController.class,
                     FeedbackCommandServiceController.class,
                     SurveyCommandServiceController.class,
+                    SystemDescriptorCommandServiceController.class,
                     IContentCommandService.class,
                     IAgentCommandService.class,
                     IFeedbackCommandService.class,
                     ISurveyCommandService.class,
+                    ISystemDescriptorCommandService.class,
                     IContentEventSender.class,
                     IAgentEventSender.class,
                     IFeedbackEventSender.class,
                     ISurveyEventSender.class,
+                    ISystemDescriptorEventSender.class,
                     IOutboxEventRepository.class,
                     IContentSearchEngine.class,
                     ContentSynchronizer.class,
+                    SystemDescriptorSynchronizer.class,
                     AgentTurnRunner.class,
                     IDelegatedTokenSource.class,
                     SecurityFilterChain.class));
-            assertEquals(4,context.getBeansOfType(Module.class).size());
-            assertEquals(Set.of("Content","Agent","Feedback","Survey"),groups(context));
+            assertEquals(5,context.getBeansOfType(Module.class).size());
+            assertEquals(Set.of("Content","Agent","Feedback","Survey","SystemDescriptor"),groups(context));
         }
     }
 
@@ -110,14 +121,17 @@ class GraniteHelpHostConfigurationTest
                     AgentQueryServiceController.class,
                     FeedbackQueryServiceController.class,
                     SurveyQueryServiceController.class,
+                    SystemDescriptorQueryServiceController.class,
                     IContentQueryService.class,
                     IAgentQueryService.class,
                     IFeedbackQueryService.class,
                     ISurveyQueryService.class,
+                    ISystemDescriptorQueryService.class,
+                    ISystemStatusChecker.class,
                     IContentSearchEngine.class,
                     SecurityFilterChain.class));
-            assertEquals(4,context.getBeansOfType(Module.class).size());
-            assertEquals(Set.of("Content","Agent","Feedback","Survey"),groups(context));
+            assertEquals(5,context.getBeansOfType(Module.class).size());
+            assertEquals(Set.of("Content","Agent","Feedback","Survey","SystemDescriptor"),groups(context));
         }
     }
 

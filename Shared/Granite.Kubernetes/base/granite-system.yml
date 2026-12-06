@@ -413,6 +413,7 @@ spec:
         microservice: help
         role: command
     spec:
+      serviceAccountName: granite-systemdescriptor
       imagePullSecrets:
         - name: ghcr-registry
       containers:
@@ -506,6 +507,7 @@ spec:
         microservice: help
         role: query
     spec:
+      serviceAccountName: granite-systemdescriptor
       imagePullSecrets:
         - name: ghcr-registry
       containers:
@@ -617,6 +619,36 @@ metadata:
   name: granite-feedback-queryhost
   labels:
     app: granite-feedback-queryhost
+spec:
+  type: ClusterIP
+  selector:
+    app: granite-help-queryhost
+  ports:
+    - port: 443
+      targetPort: 8102
+      protocol: TCP
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: granite-systemdescriptor-commandhost
+  labels:
+    app: granite-systemdescriptor-commandhost
+spec:
+  type: ClusterIP
+  selector:
+    app: granite-help-commandhost
+  ports:
+    - port: 443
+      targetPort: 8101
+      protocol: TCP
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: granite-systemdescriptor-queryhost
+  labels:
+    app: granite-systemdescriptor-queryhost
 spec:
   type: ClusterIP
   selector:
@@ -1221,6 +1253,20 @@ spec:
                 port:
                   number: 443
           - path: /feedback-query-service
+            pathType: Prefix
+            backend:
+              service:
+                name: granite-gateway-servicehost
+                port:
+                  number: 443
+          - path: /systemdescriptor-command-service
+            pathType: Prefix
+            backend:
+              service:
+                name: granite-gateway-servicehost
+                port:
+                  number: 443
+          - path: /systemdescriptor-query-service
             pathType: Prefix
             backend:
               service:

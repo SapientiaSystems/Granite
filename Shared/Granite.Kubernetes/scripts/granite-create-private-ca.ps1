@@ -45,6 +45,8 @@ $DefaultServiceNames = @(
     "granite-agent-queryhost"
     "granite-client-commandhost"
     "granite-client-queryhost"
+    "granite-systemdescriptor-commandhost"
+    "granite-systemdescriptor-queryhost"
     "granite-web-apphost"
     "granite-web-clienthost"
 )
