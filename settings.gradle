@@ -52,6 +52,14 @@ includeBuild('Microservices/Granite.Feedback') {
     }
 }
 
+includeBuild('Microservices/Granite.SystemDescriptor') {
+    dependencySubstitution {
+        substitute module('granite.systemdescriptor:granite-systemdescriptor-service') using project(':Components:Granite.SystemDescriptor.Service')
+        substitute module('granite.systemdescriptor:granite-systemdescriptor-client') using project(':Components:Granite.SystemDescriptor.Client')
+        substitute module('granite.systemdescriptor:granite-systemdescriptor-server') using project(':Components:Granite.SystemDescriptor.Server')
+    }
+}
+
 includeBuild('Microservices/Granite.Survey') {
     dependencySubstitution {
         substitute module('granite.survey:granite-survey-service') using project(':Components:Granite.Survey.Service')

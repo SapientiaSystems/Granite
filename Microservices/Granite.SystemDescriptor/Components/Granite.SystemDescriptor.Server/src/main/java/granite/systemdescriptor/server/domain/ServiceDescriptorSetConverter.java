@@ -1,0 +1,21 @@
+//////////////////////////////////////////////////////////////////////////////
+// ServiceDescriptorSetConverter.java
+//////////////////////////////////////////////////////////////////////////////
+
+package granite.systemdescriptor.server.domain;
+
+import jakarta.persistence.Converter;
+
+@Converter
+public
+class ServiceDescriptorSetConverter
+    extends AbstractDescriptorSetConverter<ServiceDescriptor>
+{
+    public
+    ServiceDescriptorSetConverter()
+    {
+        super(ServiceDescriptor.class);
+    }
+}
+
+//////////////////////////////////////////////////////////////////////////////

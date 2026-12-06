@@ -1,0 +1,19 @@
+//////////////////////////////////////////////////////////////////////////////
+// ISystemDescriptorRepository.java
+//////////////////////////////////////////////////////////////////////////////
+
+package granite.systemdescriptor.server.domain;
+
+import strata.server.core.repository.IRepository;
+
+import java.util.Optional;
+
+public
+interface ISystemDescriptorRepository
+    extends IRepository<Long,SystemDescriptor>
+{
+    Optional<SystemDescriptor>
+    findBySystemKey(String systemKey);
+}
+
+//////////////////////////////////////////////////////////////////////////////

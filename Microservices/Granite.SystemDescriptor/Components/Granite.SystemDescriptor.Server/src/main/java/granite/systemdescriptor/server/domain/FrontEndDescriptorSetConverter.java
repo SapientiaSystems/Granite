@@ -1,0 +1,21 @@
+//////////////////////////////////////////////////////////////////////////////
+// FrontEndDescriptorSetConverter.java
+//////////////////////////////////////////////////////////////////////////////
+
+package granite.systemdescriptor.server.domain;
+
+import jakarta.persistence.Converter;
+
+@Converter
+public
+class FrontEndDescriptorSetConverter
+    extends AbstractDescriptorSetConverter<FrontEndDescriptor>
+{
+    public
+    FrontEndDescriptorSetConverter()
+    {
+        super(FrontEndDescriptor.class);
+    }
+}
+
+//////////////////////////////////////////////////////////////////////////////

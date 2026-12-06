@@ -1,0 +1,17 @@
+//////////////////////////////////////////////////////////////////////////////
+// ISystemDescriptorEventSource.java
+//////////////////////////////////////////////////////////////////////////////
+
+package granite.systemdescriptor.server.domain;
+
+import strata.server.core.domainevent.IDomainEventSource;
+
+public
+interface ISystemDescriptorEventSource
+    extends
+        IDomainEventSource<
+            SystemDescriptor,
+            ISystemDescriptorEvent,
+            ISystemDescriptorEventObserver> {}
+
+//////////////////////////////////////////////////////////////////////////////
