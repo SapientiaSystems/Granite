@@ -2,7 +2,6 @@
 // Granite.Web.Navigator
 //////////////////////////////////////////////////////////////////////////////
 
-import { useState }                            from "react";
 import type { ReactElement }                   from "react";
 import { ActionIcon, Group, Stack, Tabs, Text,
          Title, useComputedColorScheme }       from "@mantine/core";
@@ -11,6 +10,7 @@ import { FeedbackView }                        from "granite.web.feedback/Feedba
 import { SurveyView }                          from "granite.web.survey/Survey";
 import { ContentSearchView }                   from "granite.web.content/Search";
 import { AgentChatView }                       from "granite.web.agent/Chat";
+import { useSubView }                          from "granite.web.authentication/Authentication";
 import { AgGridReact }                         from "ag-grid-react";
 import { AllCommunityModule, ModuleRegistry,
          themeQuartz }                         from "ag-grid-community";
@@ -20,8 +20,11 @@ ModuleRegistry.registerModules([AllCommunityModule]);
 
 const gridTheme: Theme = themeQuartz.withParams({ columnBorder: true, headerBackgroundColor: "#e8e8e8" });
 
+export type HelpViewName = "search" | "chat" | "feedback" | "survey" | "diagnostics" | "about";
+
 interface IHelpSection
 {
+    readonly view:        HelpViewName;
     readonly name:        string;
     readonly description: string;
 }
@@ -36,13 +39,17 @@ interface IDiagnosticCheck
 
 const helpSections: Array<IHelpSection> =
 [
-    { name: "Search Help",                 description: "Search documentation and guides" },
-    { name: "Chat With Virtual Assistant", description: "Get AI-powered assistance" },
-    { name: "Provide Feedback",            description: "Report issues or suggestions" },
-    { name: "Take Survey",                 description: "Share your experience with Granite" },
-    { name: "View Diagnostics",            description: "System health and connectivity" },
-    { name: "About Granite",            description: "Version and application information" },
+    { view: "search",      name: "Search Help",                 description: "Search documentation and guides" },
+    { view: "chat",        name: "Chat With Virtual Assistant", description: "Get AI-powered assistance" },
+    { view: "feedback",    name: "Provide Feedback",            description: "Report issues or suggestions" },
+    { view: "survey",      name: "Take Survey",                 description: "Share your experience with Granite" },
+    { view: "diagnostics", name: "View Diagnostics",            description: "System health and connectivity" },
+    { view: "about",       name: "About Granite",               description: "Version and application information" },
 ];
+
+export const HELP_SUB_VIEW: string = "help";
+
+export const HELP_VIEWS: ReadonlyArray<HelpViewName> = helpSections.map(section => section.view);
 
 const diagnosticChecks: Array<IDiagnosticCheck> =
 [
@@ -101,7 +108,7 @@ const diagnosticColumnDefs: Array<ColDef> =
 
 export function HelpView(): ReactElement
 {
-    const [selectedIndex, setSelectedIndex]   = useState(0);
+    const [selected, select]                  = useSubView<HelpViewName>(HELP_SUB_VIEW,HELP_VIEWS,"search");
     const [opened, { toggle }]                = useDisclosure(true);
 
 
@@ -117,7 +124,10 @@ export function HelpView(): ReactElement
 
     function handleTabChange(v: string | null): void
     {
-        setSelectedIndex(Number(v));
+        const section: IHelpSection | undefined = helpSections.find(s => s.view === v);
+
+        if (section)
+            select(section.view);
     }
 
     function renderDiagnostics(): ReactElement
@@ -198,19 +208,19 @@ export function HelpView(): ReactElement
                         <Tabs
                             orientation="vertical"
                             variant="unstyled"
-                            value={String(selectedIndex)}
+                            value={selected}
                             onChange={handleTabChange}
                             styles={{ list: { width: "100%" } }}
                         >
                             <Tabs.List>
-                                {helpSections.map((s, i) =>
+                                {helpSections.map(s =>
                                 {
-                                    const isActive = i === selectedIndex;
+                                    const isActive = s.view === selected;
 
                                     return (
                                         <Tabs.Tab
-                                            key={s.name}
-                                            value={String(i)}
+                                            key={s.view}
+                                            value={s.view}
                                             py="md"
                                             px="lg"
                                             style={{
@@ -231,12 +241,12 @@ export function HelpView(): ReactElement
                     </div>
                 </nav>
 
-                {selectedIndex === 0 && <ContentSearchView style={{ background: viewBg }} />}
-                {selectedIndex === 1 && <AgentChatView style={{ background: viewBg }} />}
-                {selectedIndex === 2 && <FeedbackView style={{ background: viewBg }} />}
-                {selectedIndex === 3 && <SurveyView style={{ background: viewBg }} onDismiss={() => setSelectedIndex(0)} />}
-                {selectedIndex === 4 && renderDiagnostics()}
-                {selectedIndex === 5 && renderAbout()}
+                {selected === "search"      && <ContentSearchView style={{ background: viewBg }} />}
+                {selected === "chat"        && <AgentChatView style={{ background: viewBg }} />}
+                {selected === "feedback"    && <FeedbackView style={{ background: viewBg }} />}
+                {selected === "survey"      && <SurveyView style={{ background: viewBg }} onDismiss={() => select("search")} />}
+                {selected === "diagnostics" && renderDiagnostics()}
+                {selected === "about"       && renderAbout()}
             </Group>
         </Stack>
     );

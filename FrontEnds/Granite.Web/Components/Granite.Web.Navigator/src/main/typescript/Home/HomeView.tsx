@@ -6,13 +6,13 @@ import type { ReactElement }              from "react";
 import { ActionIcon, Group, Stack, Tabs, Text,
          useComputedColorScheme }         from "@mantine/core";
 import { useDisclosure }                  from "@mantine/hooks";
-import { useSearchParams }                from "react-router-dom";
+import { useSubView }                     from "granite.web.authentication/Authentication";
 import { SystemView }                     from "granite.web.systemdescriptor/System";
 import { usePreference }                  from "granite.web.account/Preference";
 import { SYSTEM_PREFERENCES, refreshSecondsOf } from "granite.web.systemdescriptor/PodLog";
 import type { IPodLogSettings }           from "granite.web.systemdescriptor/PodLog";
 import { MetricsView }                    from "./MetricsView";
-import { homeSections, homeViewOf, HOME_VIEW_PARAMETER } from "./HomeSections";
+import { homeSections, homeViewOf, HOME_SUB_VIEW, HOME_VIEWS } from "./HomeSections";
 import type { HomeViewName }              from "./HomeSections";
 
 export interface IHomeViewProps
@@ -22,10 +22,9 @@ export interface IHomeViewProps
 
 export function HomeView(props: IHomeViewProps): ReactElement
 {
-    const [parameters, setParameters] = useSearchParams();
+    const [selected, select]          = useSubView<HomeViewName>(HOME_SUB_VIEW,HOME_VIEWS,"system");
     const [opened, { toggle }]        = useDisclosure(true);
     const isDark: boolean             = useComputedColorScheme("light") === "dark";
-    const selected: HomeViewName      = homeViewOf(parameters.get(HOME_VIEW_PARAMETER));
     const [refreshSeconds]            = usePreference<number>(SYSTEM_PREFERENCES.refreshSeconds.key);
     const [history]                   = usePreference<number>(SYSTEM_PREFERENCES.history.key);
     const [rowsMin]                   = usePreference<number>(SYSTEM_PREFERENCES.rowsMin.key);
@@ -49,14 +48,7 @@ export function HomeView(props: IHomeViewProps): ReactElement
 
     function handleTabChange(value: string | null): void
     {
-        const next: URLSearchParams = new URLSearchParams(parameters);
-
-        if (homeViewOf(value) === "system")
-            next.delete(HOME_VIEW_PARAMETER);
-        else
-            next.set(HOME_VIEW_PARAMETER,homeViewOf(value));
-
-        setParameters(next);
+        select(homeViewOf(value));
     }
 
     return (

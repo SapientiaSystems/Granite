@@ -11,7 +11,9 @@ export interface IHomeSection
     readonly description: string;
 }
 
-export const HOME_VIEW_PARAMETER: string = "view";
+export const HOME_SUB_VIEW: string = "home";
+
+export const HOME_VIEWS: ReadonlyArray<HomeViewName> = ["system","metrics"];
 
 export const homeSections: Array<IHomeSection> =
 [
