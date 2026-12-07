@@ -2,7 +2,7 @@
 // Granite.Web.SystemDescriptor
 //////////////////////////////////////////////////////////////////////////////
 
-import { useEffect, useMemo, useRef, useState }        from "react";
+import { useEffect, useMemo, useReducer, useRef, useState } from "react";
 import type { CSSProperties, ReactElement }             from "react";
 import { ActionIcon, Alert, Group, Menu, Stack, Text, Title,
          Tooltip }                                      from "@mantine/core";
@@ -16,7 +16,8 @@ import { useAuthentication }                            from "granite.web.authen
 import { SystemGrid, buildSystemRows, isPodRow, stateColor,
          stateLabel, stateOf }                          from "../View";
 import type { ISystemRow }                              from "../View";
-import { PodLogWindow, podLogSettingsOf }               from "../PodLog";
+import { EMPTY_POD_LOG_WINDOWS, PodLogWindow, podLogSettingsOf,
+         podLogWindowsReducer, usePodLogs }             from "../PodLog";
 import type { IPodLogSettings, PodLogSettingsInput }    from "../PodLog";
 
 const SOURCE:          string = "Home.System";
@@ -33,14 +34,6 @@ const refreshIcon:    ReactElement = (<><polyline points="23 4 23 10 17 10" /><p
 const rediscoverIcon: ReactElement = (<><circle cx="11" cy="11" r="7" /><line x1="21" y1="21" x2="16.65" y2="16.65" /></>);
 const tailIcon:       ReactElement = (<><rect x="3" y="4" width="18" height="16" rx="2" /><line x1="7" y1="9" x2="17" y2="9" />
                                         <line x1="7" y1="13" x2="17" y2="13" /><line x1="7" y1="17" x2="13" y2="17" /></>);
-
-interface ILogWindow
-{
-    readonly pod:    string;
-    readonly owner:  string;
-    readonly z:      number;
-    readonly offset: number;
-}
 
 export interface ISystemViewProps
 {
@@ -92,9 +85,8 @@ export function SystemView(props: ISystemViewProps): ReactElement
     const signedIn: boolean               = state.status === "authenticated" || state.status === "reauthenticating";
     const first                           = useRef<boolean>(true);
     const [selected, setSelected]         = useState<ISystemRow | null>(null);
-    const [windows, setWindows]           = useState<Array<ILogWindow>>([]);
-    const nextZ                           = useRef<number>(300);
-    const nextOffset                      = useRef<number>(0);
+    const podLogs                         = usePodLogs();
+    const [local, dispatchLocal]          = useReducer(podLogWindowsReducer,EMPTY_POD_LOG_WINDOWS);
     const [menu, setMenu]                 = useState<{ row: ISystemRow; x: number; y: number } | null>(null);
     const logSettings: IPodLogSettings    = podLogSettingsOf(props.logSettings);
 
@@ -196,12 +188,17 @@ export function SystemView(props: ISystemViewProps): ReactElement
             });
     };
 
-    const focusWindow = (pod: string): void =>
+    useEffect(() =>
     {
-        const z: number = ++nextZ.current;
+        podLogs?.configure(service,logSettings,props.onLogSettingsChange);
+    });
 
-        setWindows(list => list.map(w => w.pod === pod ? { ...w, z: z } : w));
-    };
+    const closeAttached = podLogs?.closeAttached;
+
+    useEffect(() =>
+    {
+        return () => { closeAttached?.(); };
+    }, [closeAttached]);
 
     const tailPodLog = (row: ISystemRow | null = selected): void =>
     {
@@ -210,19 +207,10 @@ export function SystemView(props: ISystemViewProps): ReactElement
             return;
         }
 
-        const pod:   string = row!.pod!;
-        const owner: string = row!.owner ?? "";
-
-        if (windows.some(w => w.pod === pod))
-        {
-            focusWindow(pod);
-            return;
-        }
-
-        const offset: number = nextOffset.current;
-
-        nextOffset.current = (offset + 1) % 6;
-        setWindows(list => [...list,{ pod: pod, owner: owner, z: ++nextZ.current, offset: offset }]);
+        if (podLogs != null)
+            podLogs.open(row!.pod!,row!.owner ?? "");
+        else
+            dispatchLocal({ type: "open", pod: row!.pod!, owner: row!.owner ?? "" });
     };
 
     const rows       = useMemo(() => buildSystemRows(output?.descriptor,output?.status), [output]);
@@ -280,11 +268,11 @@ export function SystemView(props: ISystemViewProps): ReactElement
                             onRowContextMenu={output?.canTailPodLogs === true && signedIn
                                 ? (row,x,y) => setMenu({ row: row, x: x, y: y }) : undefined} />
             </div>
-            {windows.map(w => (
+            {podLogs == null && local.windows.map(w => (
                 <PodLogWindow key={w.pod} service={service} pod={w.pod} owner={w.owner} settings={logSettings}
                               onSettingsChange={props.onLogSettingsChange}
-                              zIndex={w.z} offset={w.offset} onFocus={() => focusWindow(w.pod)}
-                              onClose={() => setWindows(list => list.filter(o => o.pod !== w.pod))} />
+                              zIndex={w.z} offset={w.offset} onFocus={() => dispatchLocal({ type: "focus", pod: w.pod })}
+                              onClose={() => dispatchLocal({ type: "close", pod: w.pod })} />
             ))}
             {menu != null && (
                 <Menu opened onChange={opened => { if (!opened) setMenu(null); }} position="bottom-start" shadow="md">

@@ -35,6 +35,7 @@ export interface IPodLogWindowProps
     readonly onFocus:           () => void;
     readonly onClose:           () => void;
     readonly onSettingsChange?: (change: Partial<IPodLogSettings>) => void;
+    readonly onDetachedChange?: (detached: boolean) => void;
 }
 
 interface IDetached
@@ -94,9 +95,11 @@ export function PodLogWindow(props: IPodLogWindowProps): ReactElement
     const since                           = useRef<string | null>(null);
     const inFlight                        = useRef<boolean>(false);
     const settingsRef                     = useRef<IPodLogSettings>(props.settings);
+    const rowsRef                         = useRef<number>(rows);
     const title:   string                 = props.owner + " — " + props.pod;
 
     settingsRef.current = props.settings;
+    rowsRef.current     = rows;
 
     useEffect(() =>
     {
@@ -201,22 +204,44 @@ export function PodLogWindow(props: IPodLogWindowProps): ReactElement
 
     useEffect(() =>
     {
+        props.onDetachedChange?.(detached != null);
+    }, [detached]);
+
+    useEffect(() =>
+    {
+        if (detached != null && !detached.popup.closed)
+            detached.popup.focus();
+    }, [props.zIndex]);
+
+    useEffect(() =>
+    {
         if (detached == null)
         {
             return;
         }
 
         const reattach = (): void => setDetached(null);
+        const measure  = (): void =>
+        {
+            const element = box.current;
+
+            if (element != null && element.clientHeight > 0)
+                setRows(clampRows((element.clientHeight - 8) / LINE_HEIGHT,settingsRef.current.rowsMin,settingsRef.current.rowsMax));
+        };
+        const frame    = detached.popup.requestAnimationFrame(() => resizePopup(detached,rowsRef.current));
         const scheme   = new MutationObserver(() =>
             detached.popup.document.documentElement.setAttribute(
                 "data-mantine-color-scheme",document.documentElement.getAttribute("data-mantine-color-scheme") ?? "light"));
 
         detached.popup.addEventListener("pagehide",reattach);
+        detached.popup.addEventListener("resize",measure);
         scheme.observe(document.documentElement,{ attributes: true, attributeFilter: ["data-mantine-color-scheme"] });
 
         return () =>
         {
             scheme.disconnect();
+            detached.popup.cancelAnimationFrame(frame);
+            detached.popup.removeEventListener("resize",measure);
             detached.popup.removeEventListener("pagehide",reattach);
 
             if (!detached.popup.closed)
@@ -302,6 +327,38 @@ export function PodLogWindow(props: IPodLogWindowProps): ReactElement
     {
         setFollowing(false);
         setCurrent(value => nextMatch(value,matches.length,direction));
+    };
+
+    const resizePopup = (target: IDetached, count: number): void =>
+    {
+        const element = box.current;
+
+        if (element == null || target.popup.closed)
+        {
+            return;
+        }
+
+        const delta: number = count * LINE_HEIGHT + 8 - element.clientHeight;
+
+        if (delta !== 0)
+        {
+            try
+            {
+                target.popup.resizeTo(target.popup.outerWidth,target.popup.outerHeight + delta);
+            }
+            catch
+            {
+                return;
+            }
+        }
+    };
+
+    const changeRows = (value: number): void =>
+    {
+        setRows(value);
+
+        if (detached != null)
+            resizePopup(detached,value);
     };
 
     const detach = (): void =>
@@ -412,15 +469,13 @@ export function PodLogWindow(props: IPodLogWindowProps): ReactElement
     const toolbar: ReactElement =
     (
         <Group gap="md" px="sm" py={6} wrap="wrap" style={{ borderBottom: border, flexShrink: 0 }}>
-            {detached == null && (
-                <Group gap={6} wrap="nowrap">
-                    <Text size="xs" c="dimmed">Rows</Text>
-                    <Slider min={props.settings.rowsMin} max={props.settings.rowsMax} value={rows} onChange={setRows}
-                            onChangeEnd={value => props.onSettingsChange?.({ rows: value })}
-                            w={150} size="sm" label={null} aria-label="Visible rows" />
-                    <Text size="xs" fw={600} w={28}>{rows}</Text>
-                </Group>
-            )}
+            <Group gap={6} wrap="nowrap">
+                <Text size="xs" c="dimmed">Rows</Text>
+                <Slider min={props.settings.rowsMin} max={props.settings.rowsMax} value={rows} onChange={changeRows}
+                        onChangeEnd={value => props.onSettingsChange?.({ rows: value })}
+                        w={150} size="sm" label={null} aria-label="Visible rows" />
+                <Text size="xs" fw={600} w={28}>{rows}</Text>
+            </Group>
             {containers.length > 1 && (
                 <Select size="xs" w={190} aria-label="Container" data={containers} value={container}
                         allowDeselect={false} onChange={value => setContainer(value)}

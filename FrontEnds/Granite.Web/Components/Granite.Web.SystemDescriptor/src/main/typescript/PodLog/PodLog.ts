@@ -199,6 +199,67 @@ export function segmentsOf(text: string, lineMatches: Array<ILogMatch>, firstMat
     return segments;
 }
 
+export interface IPodLogWindowState
+{
+    readonly pod:      string;
+    readonly owner:    string;
+    readonly z:        number;
+    readonly offset:   number;
+    readonly detached: boolean;
+}
+
+export interface IPodLogWindows
+{
+    readonly windows:    Array<IPodLogWindowState>;
+    readonly nextZ:      number;
+    readonly nextOffset: number;
+}
+
+export type PodLogWindowsAction =
+    | { readonly type: "open";     readonly pod: string; readonly owner: string }
+    | { readonly type: "focus";    readonly pod: string }
+    | { readonly type: "close";    readonly pod: string }
+    | { readonly type: "detached"; readonly pod: string; readonly detached: boolean }
+    | { readonly type: "closeAttached" };
+
+export const EMPTY_POD_LOG_WINDOWS: IPodLogWindows = { windows: [], nextZ: 300, nextOffset: 0 };
+
+export function podLogWindowsReducer(state: IPodLogWindows, action: PodLogWindowsAction): IPodLogWindows
+{
+    switch (action.type)
+    {
+        case "open":
+        {
+            if (state.windows.some(w => w.pod === action.pod))
+            {
+                return podLogWindowsReducer(state,{ type: "focus", pod: action.pod });
+            }
+
+            const z: number = state.nextZ + 1;
+
+            return {
+                windows:    [...state.windows,{ pod: action.pod, owner: action.owner, z: z, offset: state.nextOffset, detached: false }],
+                nextZ:      z,
+                nextOffset: (state.nextOffset + 1) % 6,
+            };
+        }
+        case "focus":
+        {
+            const z: number = state.nextZ + 1;
+
+            return { ...state, nextZ: z, windows: state.windows.map(w => w.pod === action.pod ? { ...w, z: z } : w) };
+        }
+        case "close":
+            return { ...state, windows: state.windows.filter(w => w.pod !== action.pod) };
+        case "detached":
+            return { ...state, windows: state.windows.map(w => w.pod === action.pod ? { ...w, detached: action.detached } : w) };
+        case "closeAttached":
+            return { ...state, windows: state.windows.filter(w => w.detached) };
+        default:
+            return state;
+    }
+}
+
 export function formatLogTime(timestamp: string | null): string
 {
     if (timestamp == null)

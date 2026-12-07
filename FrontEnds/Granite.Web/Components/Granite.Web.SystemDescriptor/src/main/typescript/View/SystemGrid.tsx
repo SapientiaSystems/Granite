@@ -2,14 +2,14 @@
 // Granite.Web.SystemDescriptor
 //////////////////////////////////////////////////////////////////////////////
 
-import { useEffect, useMemo, useState }           from "react";
+import { useEffect, useMemo, useRef, useState }   from "react";
 import type { MouseEvent, ReactElement }          from "react";
 import { Badge, Group, Text }                     from "@mantine/core";
 import { AgGridReact }                            from "ag-grid-react";
 import type { CustomCellRendererProps }           from "ag-grid-react";
 import { AllCommunityModule, ModuleRegistry,
          themeQuartz }                            from "ag-grid-community";
-import type { CellContextMenuEvent, ColDef, RowClassParams,
+import type { ColDef, RowClassParams,
               SelectionChangedEvent }             from "ag-grid-community";
 import { defaultExpanded, isPodRow, stateColor, stateLabel,
          toggle, visibleRows }                    from "./SystemRows";
@@ -100,6 +100,7 @@ function count(value: number | null | undefined): string
 export function SystemGrid(props: ISystemGridProps): ReactElement
 {
     const [expanded, setExpanded] = useState<Set<string> | null>(null);
+    const grid                    = useRef<AgGridReact<ISystemRow> | null>(null);
 
     useEffect(() =>
     {
@@ -127,11 +128,32 @@ export function SystemGrid(props: ISystemGridProps): ReactElement
         { field: "detail",    headerName: "Detail",  flex: 3, minWidth: 240, tooltipField: "detail" },
     ];
 
+    function handleContextMenu(event: MouseEvent<HTMLDivElement>): void
+    {
+        if (props.onRowContextMenu == null)
+        {
+            return;
+        }
+
+        const rowId: string | null | undefined = (event.target as HTMLElement).closest("[row-id]")?.getAttribute("row-id");
+        const row:   ISystemRow | undefined    = rowId == null ? undefined : visible.find(r => r.rowKey === rowId);
+
+        if (!isPodRow(row))
+        {
+            return;
+        }
+
+        event.preventDefault();
+        grid.current?.api?.getRowNode(row!.rowKey)?.setSelected(true,true);
+        props.onRowContextMenu(row!,event.clientX,event.clientY);
+    }
+
     return (
         <>
             <style>{gridStyles}</style>
-            <div className="ag-theme-quartz" style={{ flex: 1, minHeight: 0, width: "100%" }}>
+            <div className="ag-theme-quartz" style={{ flex: 1, minHeight: 0, width: "100%" }} onContextMenu={handleContextMenu}>
                 <AgGridReact<ISystemRow>
+                    ref={grid}
                     theme={gridTheme}
                     loading={props.loading ?? false}
                     overlayLoadingTemplate="Checking the system..."
@@ -144,17 +166,7 @@ export function SystemGrid(props: ISystemGridProps): ReactElement
                     rowSelection={{ mode: "singleRow", checkboxes: false, enableClickSelection: true }}
                     onSelectionChanged={(event: SelectionChangedEvent<ISystemRow>) =>
                         props.onSelectedRowChange?.(event.api.getSelectedRows()[0] ?? null)}
-                    onCellContextMenu={(event: CellContextMenuEvent<ISystemRow>) =>
-                    {
-                        const native = event.event as MouseEvent | null | undefined;
 
-                        if (props.onRowContextMenu == null || native == null || !isPodRow(event.data))
-                            return;
-
-                        native.preventDefault();
-                        event.node.setSelected(true,true);
-                        props.onRowContextMenu(event.data!,native.clientX,native.clientY);
-                    }}
                     rowClassRules={{
                         "system-group-row": (params: RowClassParams<ISystemRow>) => params.data?.kind === "group",
                         "system-child-row": (params: RowClassParams<ISystemRow>) => (params.data?.level ?? 0) === 2,
