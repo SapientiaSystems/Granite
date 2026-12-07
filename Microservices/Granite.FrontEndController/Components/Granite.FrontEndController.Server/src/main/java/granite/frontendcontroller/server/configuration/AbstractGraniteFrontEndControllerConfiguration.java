@@ -445,7 +445,13 @@ class AbstractGraniteFrontEndControllerConfiguration<S extends IGraniteFrontEndC
         return
             List.of(
                 PreferenceDefinition.enumeration("granite.theme",List.of("light","dark"),"dark"),
-                PreferenceDefinition.number("granite.systemLogHistory",5000,100,10000));
+                PreferenceDefinition.number("granite.systemRefreshSeconds",15,0,300),
+                PreferenceDefinition.number("granite.systemLogHistory",5000,100,10000),
+                PreferenceDefinition.number("granite.systemLogRowsMin",10,5,100),
+                PreferenceDefinition.number("granite.systemLogRowsMax",100,10,500),
+                PreferenceDefinition.number("granite.systemLogRows",30,5,500),
+                PreferenceDefinition.number("granite.systemLogWidth",880,520,4000),
+                PreferenceDefinition.number("granite.systemLogPollSeconds",2,1,30));
     }
 
     protected abstract S
