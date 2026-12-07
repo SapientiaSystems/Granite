@@ -60,9 +60,9 @@ class PlatformConfiguration
     @Bean
     @SingletonScoped
     public IPodLogReader
-    podLogReader(KubernetesInventoryReader reader)
+    podLogReader(KubernetesInventoryReader reader,SystemDescriptorSettings settings)
     {
-        return new KubernetesPodLogReader(reader,new PodLogParser());
+        return new KubernetesPodLogReader(reader,new PodLogParser(),settings);
     }
 }
 

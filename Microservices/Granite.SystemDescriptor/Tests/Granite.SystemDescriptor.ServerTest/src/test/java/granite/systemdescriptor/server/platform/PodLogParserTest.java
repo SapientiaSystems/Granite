@@ -69,10 +69,36 @@ class PodLogParserTest
     public void
     testAcceptsOnlySystemPods()
     {
-        assertTrue(KubernetesPodLogReader.isSystemPod(pod(Map.of("system","granite"))));
-        assertTrue(KubernetesPodLogReader.isSystemPod(pod(Map.of("system","granite-infra"))));
-        assertTrue(KubernetesPodLogReader.isSystemPod(pod(Map.of("cnpg.io/cluster","granite-db"))));
-        assertFalse(KubernetesPodLogReader.isSystemPod(pod(Map.of("app","other"))));
+        KubernetesPodLogReader reader = reader(new SystemDescriptorSettings());
+
+        assertTrue(reader.isSystemPod(pod(Map.of("system","granite"))));
+        assertTrue(reader.isSystemPod(pod(Map.of("system","granite-infra"))));
+        assertTrue(reader.isSystemPod(pod(Map.of("cnpg.io/cluster","granite-db"))));
+        assertFalse(reader.isSystemPod(pod(Map.of("app","other"))));
+        assertFalse(reader.isSystemPod(pod(Map.of("system","poplar"))));
+    }
+
+    @Test
+    public void
+    testAcceptsTheConfiguredSystems()
+    {
+        KubernetesPodLogReader reader = reader(new SystemDescriptorSettings().setSystems(List.of("poplar","granite")));
+
+        assertTrue(reader.isSystemPod(pod(Map.of("system","poplar"))));
+        assertTrue(reader.isSystemPod(pod(Map.of("system","poplar-infra"))));
+        assertTrue(reader.isSystemPod(pod(Map.of("system","granite"))));
+        assertFalse(reader.isSystemPod(pod(Map.of("system","other"))));
+    }
+
+    @Test
+    public void
+    testInfraSystemsOverrideReplacesTheDerivedOnes()
+    {
+        KubernetesPodLogReader reader =
+            reader(new SystemDescriptorSettings().setSystems(List.of("poplar")).setInfraSystems(List.of("shared-infra")));
+
+        assertTrue(reader.isSystemPod(pod(Map.of("system","shared-infra"))));
+        assertFalse(reader.isSystemPod(pod(Map.of("system","poplar-infra"))));
     }
 
     @Test
@@ -94,6 +120,12 @@ class PodLogParserTest
         assertEquals(List.of("postgres","bootstrap-controller"),KubernetesPodLogReader.containersOf(pod));
         assertEquals(2,KubernetesPodLogReader.restartsOf(pod,"postgres"));
         assertEquals(0,KubernetesPodLogReader.restartsOf(pod,"bootstrap-controller"));
+    }
+
+    private static KubernetesPodLogReader
+    reader(SystemDescriptorSettings settings)
+    {
+        return new KubernetesPodLogReader(null,new PodLogParser(),settings);
     }
 
     private static Pod

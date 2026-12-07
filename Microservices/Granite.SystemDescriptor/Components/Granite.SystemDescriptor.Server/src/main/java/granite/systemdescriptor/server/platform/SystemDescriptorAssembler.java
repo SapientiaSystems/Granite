@@ -24,6 +24,7 @@ import io.fabric8.kubernetes.api.model.networking.v1.IngressRule;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.Arrays;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -37,11 +38,9 @@ public
 class SystemDescriptorAssembler
 {
     public static final String SYSTEM_LABEL       = "system";
-    public static final String SYSTEM_VALUE       = "granite";
     public static final String MICROSERVICE_LABEL = "microservice";
     public static final String ROLE_LABEL         = "role";
     public static final String WEB_MICROSERVICE   = "web";
-    public static final String PGBOUNCER_APP      = "granite-pgbouncer";
 
     private static final List<String> HOST_SUFFIXES =
         List.of("commandhost","queryhost","servicehost","userhost","adminhost","apphost","clienthost");
@@ -66,7 +65,7 @@ class SystemDescriptorAssembler
         {
             Map<String,String> labels = labels(deployment);
 
-            if (!SYSTEM_VALUE.equals(labels.get(SYSTEM_LABEL)) || !labels.containsKey(MICROSERVICE_LABEL))
+            if (!labels.containsKey(SYSTEM_LABEL) || !settings.getSystems().contains(labels.get(SYSTEM_LABEL)) || !labels.containsKey(MICROSERVICE_LABEL))
                 continue;
 
             if (WEB_MICROSERVICE.equals(labels.get(MICROSERVICE_LABEL)))
@@ -86,10 +85,10 @@ class SystemDescriptorAssembler
                 .setDatabases(toDatabases(inventory));
     }
 
-    public static String
+    public String
     displayName(String name)
     {
-        String stripped = name.startsWith("granite-") ? name.substring("granite-".length()) : name;
+        String stripped = withoutPrefix(name);
 
         return
             Arrays
@@ -191,7 +190,7 @@ class SystemDescriptorAssembler
         inventory
             .getDeployments()
             .stream()
-            .filter(d -> PGBOUNCER_APP.equals(labels(d).get("app")))
+            .filter(d -> labels(d).containsKey("app") && settings.getPgBouncerApps().contains(labels(d).get("app")))
             .forEach(
                 d ->
                     databases.add(
@@ -295,10 +294,23 @@ class SystemDescriptorAssembler
         return hosts;
     }
 
-    private static String
+    private String
+    withoutPrefix(String name)
+    {
+        return
+            settings
+                .getNamePrefixes()
+                .stream()
+                .filter(name::startsWith)
+                .max(Comparator.comparingInt(String::length))
+                .map(p -> name.substring(p.length()))
+                .orElse(name);
+    }
+
+    private String
     logicalService(String serviceName)
     {
-        String stripped = serviceName.startsWith("granite-") ? serviceName.substring("granite-".length()) : serviceName;
+        String stripped = withoutPrefix(serviceName);
         int    dash     = stripped.lastIndexOf('-');
 
         if (dash < 0 || !HOST_SUFFIXES.contains(stripped.substring(dash + 1)))
