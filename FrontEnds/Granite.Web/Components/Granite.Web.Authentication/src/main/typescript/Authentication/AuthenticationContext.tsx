@@ -17,6 +17,7 @@ export interface IAuthenticationContext
     logout:                 () => Promise<boolean>;
     getLoginMethods:        () => Promise<ILoginMethods>;
     changePassword:         (currentPassword: string,newPassword: string) => Promise<IChangePasswordResult>;
+    selectSubView:          (view: string,value: string) => Promise<void>;
     cancelReauthentication: () => void;
     createFrontEndClient:   <C>(create: (serviceUrl: string,fetchFunction: FetchFunction) => C,service: string) => C;
 }

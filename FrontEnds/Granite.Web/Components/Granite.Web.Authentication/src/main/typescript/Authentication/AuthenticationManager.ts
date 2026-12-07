@@ -69,6 +69,23 @@ export class AuthenticationManager
         return this.service.changePassword(currentPassword,newPassword);
     }
 
+    async selectSubView(view: string,value: string): Promise<void>
+    {
+        if (this.state.status !== "authenticated" || this.state.subViews[view] === value)
+            return;
+
+        this.setState({ ...this.state, subViews: { ...this.state.subViews, [view]: value } });
+
+        try
+        {
+            await this.service.selectSubView(view,value);
+        }
+        catch
+        {
+            return;
+        }
+    }
+
     async restore(): Promise<void>
     {
         try
@@ -255,7 +272,7 @@ export class AuthenticationManager
 
     private accept(status: ISessionStatus): void
     {
-        this.setState({ status: "authenticated", userName: status.userName, authorities: status.authorities, passwordEnabled: status.passwordEnabled === true, passwordSet: status.passwordSet === true });
+        this.setState({ status: "authenticated", userName: status.userName, authorities: status.authorities, passwordEnabled: status.passwordEnabled === true, passwordSet: status.passwordSet === true, subViews: status.subViews ?? this.state.subViews });
         this.settle(true);
     }
 

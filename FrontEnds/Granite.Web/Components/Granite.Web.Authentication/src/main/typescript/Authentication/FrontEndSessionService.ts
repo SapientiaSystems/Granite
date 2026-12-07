@@ -19,6 +19,7 @@ const SESSION_DESTINATION: string = "SessionView";
 const AUTHENTICATED:       string = "AUTHENTICATED";
 const CODE_REQUIRED:       string = "CODE_REQUIRED";
 const CHANGED:             string = "CHANGED";
+const SELECTED:            string = "SELECTED";
 const CHANGE_FAILED:       string = "Unable to change password";
 
 export const UNAUTHENTICATED: ISessionStatus = { authenticated: false, authorities: [] };
@@ -111,6 +112,13 @@ export class FrontEndSessionService
         }
     }
 
+    async selectSubView(view: string,value: string): Promise<boolean>
+    {
+        const output: SessionOutput = await this.send(CURRENT_SOURCE,"SelectSubView",SESSION_DESTINATION,{ subView: view, subViewValue: value });
+
+        return output.status === SELECTED;
+    }
+
     private async read(source: string,destination: string): Promise<SessionOutput>
     {
         const client: IGraniteFrontEndControllerServiceClient = this.createClient();
@@ -170,6 +178,7 @@ function toStatus(output: SessionOutput): ISessionStatus
         passwordSet:     output.passwordSet === true,
         codeRequired:    output.status === CODE_REQUIRED,
         codeDestination: output.codeDestination ?? undefined,
+        subViews:        output.subViews ?? {},
         message:         output.failureMessages?.[0] || undefined,
     };
 }

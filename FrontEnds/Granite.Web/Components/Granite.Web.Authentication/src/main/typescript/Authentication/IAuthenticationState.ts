@@ -12,11 +12,12 @@ export interface IAuthenticationState
     authorities:     Array<string>;
     passwordEnabled: boolean;
     passwordSet:     boolean;
+    subViews:        Readonly<Record<string,string>>;
     error?:          string;
 }
 
-export const RESTORING: IAuthenticationState = { status: "restoring", authorities: [], passwordEnabled: false, passwordSet: false };
+export const RESTORING: IAuthenticationState = { status: "restoring", authorities: [], passwordEnabled: false, passwordSet: false, subViews: {} };
 
-export const ANONYMOUS: IAuthenticationState = { status: "anonymous", authorities: [], passwordEnabled: false, passwordSet: false };
+export const ANONYMOUS: IAuthenticationState = { status: "anonymous", authorities: [], passwordEnabled: false, passwordSet: false, subViews: {} };
 
 //////////////////////////////////////////////////////////////////////////////
