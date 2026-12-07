@@ -26,19 +26,21 @@ class KubernetesPodLogReader
 
     private final KubernetesInventoryReader reader;
     private final PodLogParser              parser;
+    private final SystemDescriptorSettings  settings;
 
     public
-    KubernetesPodLogReader(KubernetesInventoryReader r,PodLogParser p)
+    KubernetesPodLogReader(KubernetesInventoryReader r,PodLogParser p,SystemDescriptorSettings s)
     {
-        reader = r;
-        parser = p;
+        reader   = r;
+        parser   = p;
+        settings = s;
     }
 
     @Override
     public PodLogData
     read(String pod,String container,boolean previous,String sinceTime,int tailLines)
     {
-        Pod                  found      = reader.findPod(pod).filter(KubernetesPodLogReader::isSystemPod)
+        Pod                  found      = reader.findPod(pod).filter(this::isSystemPod)
                                                 .orElseThrow(() -> new IllegalArgumentException("Pod " + pod + " is not part of the system"));
         List<String>         containers = containersOf(found);
         String               selected   = container != null && !container.isEmpty() ? container : containers.isEmpty() ? null : containers.get(0);
@@ -61,13 +63,15 @@ class KubernetesPodLogReader
                 .setLastTimestamp(parser.lastTimestamp(parsed,since));
     }
 
-    static boolean
+    boolean
     isSystemPod(Pod pod)
     {
         Map<String,String> labels = Optional.ofNullable(pod.getMetadata().getLabels()).orElse(Map.of());
-        String             system = labels.get("system");
+        String             system = labels.get(SystemDescriptorAssembler.SYSTEM_LABEL);
 
-        return "granite".equals(system) || "granite-infra".equals(system) || labels.containsKey("cnpg.io/cluster");
+        return
+            system != null && (settings.getSystems().contains(system) || settings.getInfraSystems().contains(system)) ||
+            labels.containsKey("cnpg.io/cluster");
     }
 
     static List<String>

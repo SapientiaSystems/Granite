@@ -7,10 +7,18 @@ package granite.systemdescriptor.server.platform;
 import org.springframework.core.env.Environment;
 
 import java.time.Duration;
+import java.util.Arrays;
+import java.util.List;
 
 public
 class SystemDescriptorSettings
 {
+    public static final String DEFAULT_SYSTEM = "granite";
+
+    private List<String> systems;
+    private List<String> infraSystems;
+    private List<String> pgBouncerApps;
+    private List<String> namePrefixes;
     private boolean  kubernetesEnabled;
     private String   namespace;
     private String   environment;
@@ -25,6 +33,10 @@ class SystemDescriptorSettings
     public
     SystemDescriptorSettings()
     {
+        systems             = List.of(DEFAULT_SYSTEM);
+        infraSystems        = null;
+        pgBouncerApps       = null;
+        namePrefixes        = null;
         kubernetesEnabled   = true;
         namespace           = null;
         environment         = null;
@@ -42,6 +54,10 @@ class SystemDescriptorSettings
     {
         return
             new SystemDescriptorSettings()
+                .setSystems(listOf(environment.getProperty("granite.systemdescriptor.systems")))
+                .setInfraSystems(listOf(environment.getProperty("granite.systemdescriptor.infra-systems")))
+                .setPgBouncerApps(listOf(environment.getProperty("granite.systemdescriptor.pgbouncer-apps")))
+                .setNamePrefixes(listOf(environment.getProperty("granite.systemdescriptor.name-prefixes")))
                 .setKubernetesEnabled(environment.getProperty("granite.systemdescriptor.kubernetes.enabled",Boolean.class,true))
                 .setNamespace(blankToNull(environment.getProperty("granite.systemdescriptor.namespace")))
                 .setEnvironment(environment.getProperty("DEPLOY_ENV",environment.getProperty("granite.systemdescriptor.environment","local")))
@@ -52,6 +68,34 @@ class SystemDescriptorSettings
                 .setInstanceMetricsPort(environment.getProperty("granite.systemdescriptor.metrics.instance-port",Integer.class,9187))
                 .setPoolerMetricsPort(environment.getProperty("granite.systemdescriptor.metrics.pooler-port",Integer.class,9127))
                 .setTimeout(environment.getProperty("granite.systemdescriptor.timeout",Duration.class,Duration.ofSeconds(2)));
+    }
+
+    public SystemDescriptorSettings
+    setSystems(List<String> value)
+    {
+        systems = value == null || value.isEmpty() ? List.of(DEFAULT_SYSTEM) : List.copyOf(value);
+        return this;
+    }
+
+    public SystemDescriptorSettings
+    setInfraSystems(List<String> value)
+    {
+        infraSystems = value == null || value.isEmpty() ? null : List.copyOf(value);
+        return this;
+    }
+
+    public SystemDescriptorSettings
+    setPgBouncerApps(List<String> value)
+    {
+        pgBouncerApps = value == null || value.isEmpty() ? null : List.copyOf(value);
+        return this;
+    }
+
+    public SystemDescriptorSettings
+    setNamePrefixes(List<String> value)
+    {
+        namePrefixes = value == null || value.isEmpty() ? null : List.copyOf(value);
+        return this;
     }
 
     public SystemDescriptorSettings
@@ -124,6 +168,18 @@ class SystemDescriptorSettings
         return this;
     }
 
+    public List<String>
+    getSystems() { return systems; }
+
+    public List<String>
+    getInfraSystems() { return infraSystems != null ? infraSystems : derived("-infra"); }
+
+    public List<String>
+    getPgBouncerApps() { return pgBouncerApps != null ? pgBouncerApps : derived("-pgbouncer"); }
+
+    public List<String>
+    getNamePrefixes() { return namePrefixes != null ? namePrefixes : derived("-"); }
+
     public boolean
     isKubernetesEnabled() { return kubernetesEnabled; }
 
@@ -153,6 +209,21 @@ class SystemDescriptorSettings
 
     public Duration
     getTimeout() { return timeout; }
+
+    public static List<String>
+    listOf(String value)
+    {
+        if (value == null)
+            return List.of();
+
+        return Arrays.stream(value.split(",")).map(String::trim).filter(s -> !s.isEmpty()).toList();
+    }
+
+    private List<String>
+    derived(String suffix)
+    {
+        return systems.stream().map(s -> s + suffix).toList();
+    }
 
     private static String
     blankToNull(String value)
