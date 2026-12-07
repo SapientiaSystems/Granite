@@ -9,9 +9,9 @@ import { AgGridReact }                            from "ag-grid-react";
 import type { CustomCellRendererProps }           from "ag-grid-react";
 import { AllCommunityModule, ModuleRegistry,
          themeQuartz }                            from "ag-grid-community";
-import type { ColDef, RowClassParams,
+import type { CellContextMenuEvent, ColDef, RowClassParams,
               SelectionChangedEvent }             from "ag-grid-community";
-import { defaultExpanded, stateColor, stateLabel,
+import { defaultExpanded, isPodRow, stateColor, stateLabel,
          toggle, visibleRows }                    from "./SystemRows";
 import type { ISystemRow }                        from "./SystemRows";
 
@@ -27,6 +27,7 @@ export interface ISystemGridProps
     readonly rows:                  Array<ISystemRow>;
     readonly loading?:              boolean;
     readonly onSelectedRowChange?:  (row: ISystemRow | null) => void;
+    readonly onRowContextMenu?:     (row: ISystemRow, x: number, y: number) => void;
 }
 
 interface IGridContext
@@ -143,6 +144,17 @@ export function SystemGrid(props: ISystemGridProps): ReactElement
                     rowSelection={{ mode: "singleRow", checkboxes: false, enableClickSelection: true }}
                     onSelectionChanged={(event: SelectionChangedEvent<ISystemRow>) =>
                         props.onSelectedRowChange?.(event.api.getSelectedRows()[0] ?? null)}
+                    onCellContextMenu={(event: CellContextMenuEvent<ISystemRow>) =>
+                    {
+                        const native = event.event as MouseEvent | null | undefined;
+
+                        if (props.onRowContextMenu == null || native == null || !isPodRow(event.data))
+                            return;
+
+                        native.preventDefault();
+                        event.node.setSelected(true,true);
+                        props.onRowContextMenu(event.data!,native.clientX,native.clientY);
+                    }}
                     rowClassRules={{
                         "system-group-row": (params: RowClassParams<ISystemRow>) => params.data?.kind === "group",
                         "system-child-row": (params: RowClassParams<ISystemRow>) => (params.data?.level ?? 0) === 2,

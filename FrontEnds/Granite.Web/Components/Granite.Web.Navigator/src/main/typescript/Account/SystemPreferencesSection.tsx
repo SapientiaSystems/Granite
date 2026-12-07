@@ -2,52 +2,86 @@
 // Granite.Web.Navigator
 //////////////////////////////////////////////////////////////////////////////
 
-import type { ReactElement }                  from "react";
-import { Alert, NumberInput, Paper, Text, Title } from "@mantine/core";
-import { hasAuthority, useAuthentication }     from "granite.web.authentication/Authentication";
-import { usePreference, usePreferences }       from "granite.web.account/Preference";
-import { DEFAULT_LOG_HISTORY, MAX_LOG_HISTORY,
-         MIN_LOG_HISTORY, logHistoryOf }        from "granite.web.systemdescriptor/PodLog";
+import type { ReactElement }                     from "react";
+import { Alert, NumberInput, Paper, SimpleGrid,
+         Text, Title }                            from "@mantine/core";
+import { hasAuthority, useAuthentication }        from "granite.web.authentication/Authentication";
+import { usePreference, usePreferences }          from "granite.web.account/Preference";
+import { SYSTEM_PREFERENCES, numberIn }           from "granite.web.systemdescriptor/PodLog";
 
-export const SYSTEM_LOG_HISTORY: string = "granite.systemLogHistory";
+export const SYSTEM_LOG_HISTORY: string = SYSTEM_PREFERENCES.history.key;
 
-export function SystemPreferencesSection(): ReactElement | null
+interface ISystemPreferenceProps
 {
-    const { state }                      = useAuthentication();
-    const { status }                     = usePreferences();
-    const [stored, setHistory, history]  = usePreference<number>(SYSTEM_LOG_HISTORY);
+    readonly name:        keyof typeof SYSTEM_PREFERENCES;
+    readonly label:       string;
+    readonly description: string;
+    readonly step?:       number;
+}
 
-    if (!hasAuthority(state,"ROLE_ADMIN"))
-    {
-        return null;
-    }
+function SystemPreference(props: ISystemPreferenceProps): ReactElement
+{
+    const definition                  = SYSTEM_PREFERENCES[props.name];
+    const { status }                  = usePreferences();
+    const [stored, save, preference]  = usePreference<number>(definition.key);
 
-    const save = (value: string | number): void =>
+    const handleChange = (value: string | number): void =>
     {
         const next: number = typeof value === "number" ? value : Number(value);
 
-        if (Number.isFinite(next) && next >= MIN_LOG_HISTORY && next <= MAX_LOG_HISTORY)
-            void setHistory(Math.round(next));
+        if (Number.isFinite(next) && next >= definition.min && next <= definition.max && Math.round(next) !== stored)
+            void save(Math.round(next));
     };
+
+    return (
+        <div>
+            <NumberInput
+                label={props.label}
+                description={props.description + " (" + definition.min + " to " + definition.max + ")"}
+                min={definition.min}
+                max={definition.max}
+                step={props.step ?? 1}
+                clampBehavior="blur"
+                allowDecimal={false}
+                thousandSeparator=","
+                value={numberIn(stored,definition.min,definition.max,definition.fallback)}
+                onChange={handleChange}
+                disabled={status !== "ready"}
+            />
+            {preference.error && <Alert color="red" mt="xs">{preference.error}</Alert>}
+        </div>
+    );
+}
+
+export function SystemPreferencesSection(): ReactElement
+{
+    const { state }         = useAuthentication();
+    const admin: boolean    = hasAuthority(state,"ROLE_ADMIN");
 
     return (
         <Paper p="md" withBorder>
             <Title order={4} mb="sm">System</Title>
-            <NumberInput
-                label="Pod log history"
-                description={"Lines a Tail Pod Log window keeps for scrolling back and searching (" + MIN_LOG_HISTORY + " to " + MAX_LOG_HISTORY + ")"}
-                min={MIN_LOG_HISTORY}
-                max={MAX_LOG_HISTORY}
-                step={500}
-                clampBehavior="blur"
-                allowDecimal={false}
-                thousandSeparator=","
-                value={stored == null ? DEFAULT_LOG_HISTORY : logHistoryOf(stored)}
-                onChange={save}
-                disabled={status !== "ready"}
-            />
-            <Text size="xs" c="dimmed" mt={4}>Applies to newly opened log windows and trims open ones.</Text>
-            {history.error && <Alert color="red" mt="sm">{history.error}</Alert>}
+            <SystemPreference name="refreshSeconds" label="Refresh interval (seconds)"
+                              description="How often the System view checks the system again; 0 turns it off" />
+            {admin && (
+                <>
+                    <Text fw={600} size="sm" mt="lg" mb="xs">Tail Pod Log windows</Text>
+                    <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="md">
+                        <SystemPreference name="rows" label="Displayed rows"
+                                          description="Rows a new window shows; the slider and the resize grip save it" />
+                        <SystemPreference name="width" label="Window width (pixels)" step={20}
+                                          description="Width of a new window; the resize grip saves it" />
+                        <SystemPreference name="rowsMin" label="Rows slider minimum"
+                                          description="Smallest value of the rows slider" />
+                        <SystemPreference name="rowsMax" label="Rows slider maximum"
+                                          description="Largest value of the rows slider" />
+                        <SystemPreference name="pollSeconds" label="Poll interval (seconds)"
+                                          description="How often an open window fetches new lines" />
+                        <SystemPreference name="history" label="Log history (lines)" step={500}
+                                          description="Lines a window keeps for scrolling back and searching" />
+                    </SimpleGrid>
+                </>
+            )}
         </Paper>
     );
 }

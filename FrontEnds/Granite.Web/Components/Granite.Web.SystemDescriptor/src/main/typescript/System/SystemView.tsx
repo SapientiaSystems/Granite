@@ -4,7 +4,7 @@
 
 import { useEffect, useMemo, useRef, useState }        from "react";
 import type { CSSProperties, ReactElement }             from "react";
-import { ActionIcon, Alert, Group, Stack, Text, Title,
+import { ActionIcon, Alert, Group, Menu, Stack, Text, Title,
          Tooltip }                                      from "@mantine/core";
 import { GraniteFrontEndControllerServiceClient }       from "granite.frontendcontroller.client/RequestReply";
 import type { IGraniteFrontEndControllerServiceClient } from "granite.frontendcontroller.client/RequestReply";
@@ -16,7 +16,8 @@ import { useAuthentication }                            from "granite.web.authen
 import { SystemGrid, buildSystemRows, isPodRow, stateColor,
          stateLabel, stateOf }                          from "../View";
 import type { ISystemRow }                              from "../View";
-import { PodLogWindow, logHistoryOf }                   from "../PodLog";
+import { PodLogWindow, podLogSettingsOf }               from "../PodLog";
+import type { IPodLogSettings, PodLogSettingsInput }    from "../PodLog";
 
 const SOURCE:          string = "Home.System";
 const DESTINATION:     string = "SystemView";
@@ -44,9 +45,10 @@ interface ILogWindow
 export interface ISystemViewProps
 {
     readonly service?:        string;
-    readonly refreshSeconds?: number;
-    readonly logHistory?:     number;
-    readonly className?:      string;
+    readonly refreshSeconds?:      number;
+    readonly logSettings?:         PodLogSettingsInput;
+    readonly onLogSettingsChange?: (change: Partial<IPodLogSettings>) => void;
+    readonly className?:           string;
     readonly style?:          CSSProperties;
 }
 
@@ -93,7 +95,8 @@ export function SystemView(props: ISystemViewProps): ReactElement
     const [windows, setWindows]           = useState<Array<ILogWindow>>([]);
     const nextZ                           = useRef<number>(300);
     const nextOffset                      = useRef<number>(0);
-    const logHistory: number              = logHistoryOf(props.logHistory);
+    const [menu, setMenu]                 = useState<{ row: ISystemRow; x: number; y: number } | null>(null);
+    const logSettings: IPodLogSettings    = podLogSettingsOf(props.logSettings);
 
     const createClient = (): IGraniteFrontEndControllerServiceClient =>
         createFrontEndClient((url,fetchFunction) => new GraniteFrontEndControllerServiceClient(url,fetchFunction),service);
@@ -200,15 +203,15 @@ export function SystemView(props: ISystemViewProps): ReactElement
         setWindows(list => list.map(w => w.pod === pod ? { ...w, z: z } : w));
     };
 
-    const tailPodLog = (): void =>
+    const tailPodLog = (row: ISystemRow | null = selected): void =>
     {
-        if (!isPodRow(selected))
+        if (!isPodRow(row))
         {
             return;
         }
 
-        const pod:   string = selected!.pod!;
-        const owner: string = selected!.owner ?? "";
+        const pod:   string = row!.pod!;
+        const owner: string = row!.owner ?? "";
 
         if (windows.some(w => w.pod === pod))
         {
@@ -232,7 +235,7 @@ export function SystemView(props: ISystemViewProps): ReactElement
     return (
         <Stack gap="md" p="md" className={props.className}
                style={{ flex: 1, minWidth: 0, minHeight: 0, ...props.style }}>
-            <Group gap="md" justify="space-between" wrap="wrap" style={{ alignItems: "center", flexShrink: 0 }}>
+            <Group gap="xl" justify="flex-start" wrap="wrap" style={{ alignItems: "center", flexShrink: 0 }}>
                 <Stack gap={4}>
                     <Group gap={8} wrap="nowrap">
                         <span style={{ width: 12, height: 12, borderRadius: 6, background: stateColor(overall), display: "inline-block" }} />
@@ -247,12 +250,12 @@ export function SystemView(props: ISystemViewProps): ReactElement
                     </Text>
                 </Stack>
                 <Group gap="sm" wrap="nowrap">
+                    {output?.canTailPodLogs === true &&
+                        toolbarButton(isPodRow(selected) ? "Tail the log of " + selected!.pod : "Select a pod row to tail its log",
+                                      "Tail Pod Log",tailIcon,() => tailPodLog(),!isPodRow(selected) || !signedIn)}
                     {toolbarButton("Refresh System Status","Refresh",refreshIcon,() => setReload(previous => previous + 1),loading || busy || !signedIn)}
                     {output?.canRediscover === true &&
                         toolbarButton("Rediscover the system and store a new snapshot","Rediscover",rediscoverIcon,rediscover,busy || !signedIn)}
-                    {output?.canTailPodLogs === true &&
-                        toolbarButton(isPodRow(selected) ? "Tail the log of " + selected!.pod : "Select a pod row to tail its log",
-                                      "Tail Pod Log",tailIcon,tailPodLog,!isPodRow(selected) || !signedIn)}
                 </Group>
             </Group>
             {messages.length > 0 && (
@@ -273,13 +276,30 @@ export function SystemView(props: ISystemViewProps): ReactElement
                 <Text size="sm">Log in to see the system.</Text>
             )}
             <div style={{ flex: 1, minHeight: 360, display: "flex", flexDirection: "column" }}>
-                <SystemGrid rows={output == null ? [] : rows} loading={loading || busy} onSelectedRowChange={setSelected} />
+                <SystemGrid rows={output == null ? [] : rows} loading={loading || busy} onSelectedRowChange={setSelected}
+                            onRowContextMenu={output?.canTailPodLogs === true && signedIn
+                                ? (row,x,y) => setMenu({ row: row, x: x, y: y }) : undefined} />
             </div>
             {windows.map(w => (
-                <PodLogWindow key={w.pod} service={service} pod={w.pod} owner={w.owner} logHistory={logHistory}
+                <PodLogWindow key={w.pod} service={service} pod={w.pod} owner={w.owner} settings={logSettings}
+                              onSettingsChange={props.onLogSettingsChange}
                               zIndex={w.z} offset={w.offset} onFocus={() => focusWindow(w.pod)}
                               onClose={() => setWindows(list => list.filter(o => o.pod !== w.pod))} />
             ))}
+            {menu != null && (
+                <Menu opened onChange={opened => { if (!opened) setMenu(null); }} position="bottom-start" shadow="md">
+                    <Menu.Target>
+                        <div style={{ position: "fixed", left: menu.x, top: menu.y, width: 1, height: 1 }} />
+                    </Menu.Target>
+                    <Menu.Dropdown>
+                        <Menu.Label>{menu.row.pod}</Menu.Label>
+                        <Menu.Item leftSection={<svg {...svgProps} width={16} height={16}>{tailIcon}</svg>}
+                                   onClick={() => { tailPodLog(menu.row); setMenu(null); }}>
+                            Tail Pod Log
+                        </Menu.Item>
+                    </Menu.Dropdown>
+                </Menu>
+            )}
         </Stack>
     );
 }

@@ -3,7 +3,8 @@
 //////////////////////////////////////////////////////////////////////////////
 
 import { describe, expect, it } from "vitest";
-import { clampRows, findMatches, logHistoryOf, mergeLines, nextMatch, segmentsOf, trimTo } from "granite.web.systemdescriptor/PodLog";
+import { clampRows, findMatches, logHistoryOf, mergeLines, nextMatch, podLogSettingsOf, refreshSecondsOf,
+         segmentsOf, trimTo } from "granite.web.systemdescriptor/PodLog";
 import type { ILogLine } from "granite.web.systemdescriptor/PodLog";
 
 function lines(...texts: Array<string>): Array<ILogLine>
@@ -56,7 +57,17 @@ describe("PodLog", () =>
     it("clamps rows and history", () =>
     {
         expect([clampRows(3),clampRows(55.4),clampRows(500)]).toEqual([10,55,100]);
+        expect([clampRows(3,5,200),clampRows(300,5,200)]).toEqual([5,200]);
         expect([logHistoryOf(undefined),logHistoryOf(50),logHistoryOf(20000),logHistoryOf("2500")]).toEqual([5000,100,10000,2500]);
+    });
+
+    it("normalizes the System preferences", () =>
+    {
+        expect(podLogSettingsOf(undefined)).toEqual({ history: 5000, rowsMin: 10, rowsMax: 100, rows: 30, width: 880, pollSeconds: 2 });
+        expect(podLogSettingsOf({ rowsMin: 60, rowsMax: 20, rows: 90, width: 100, pollSeconds: 99, history: "700" }))
+            .toEqual({ history: 700, rowsMin: 20, rowsMax: 60, rows: 60, width: 520, pollSeconds: 30 });
+        expect(podLogSettingsOf({ rowsMin: 40, rowsMax: 200, rows: 12 }).rows).toBe(40);
+        expect([refreshSecondsOf(undefined),refreshSecondsOf(0),refreshSecondsOf(1000)]).toEqual([15,0,300]);
     });
 });
 

@@ -9,6 +9,8 @@ import { useDisclosure }                  from "@mantine/hooks";
 import { useSearchParams }                from "react-router-dom";
 import { SystemView }                     from "granite.web.systemdescriptor/System";
 import { usePreference }                  from "granite.web.account/Preference";
+import { SYSTEM_PREFERENCES, refreshSecondsOf } from "granite.web.systemdescriptor/PodLog";
+import type { IPodLogSettings }           from "granite.web.systemdescriptor/PodLog";
 import { MetricsView }                    from "./MetricsView";
 import { homeSections, homeViewOf, HOME_VIEW_PARAMETER } from "./HomeSections";
 import type { HomeViewName }              from "./HomeSections";
@@ -24,7 +26,22 @@ export function HomeView(props: IHomeViewProps): ReactElement
     const [opened, { toggle }]        = useDisclosure(true);
     const isDark: boolean             = useComputedColorScheme("light") === "dark";
     const selected: HomeViewName      = homeViewOf(parameters.get(HOME_VIEW_PARAMETER));
-    const [logHistory]                = usePreference<number>("granite.systemLogHistory");
+    const [refreshSeconds]            = usePreference<number>(SYSTEM_PREFERENCES.refreshSeconds.key);
+    const [history]                   = usePreference<number>(SYSTEM_PREFERENCES.history.key);
+    const [rowsMin]                   = usePreference<number>(SYSTEM_PREFERENCES.rowsMin.key);
+    const [rowsMax]                   = usePreference<number>(SYSTEM_PREFERENCES.rowsMax.key);
+    const [rows, saveRows]            = usePreference<number>(SYSTEM_PREFERENCES.rows.key);
+    const [width, saveWidth]          = usePreference<number>(SYSTEM_PREFERENCES.width.key);
+    const [pollSeconds]               = usePreference<number>(SYSTEM_PREFERENCES.pollSeconds.key);
+
+    function handleLogSettingsChange(change: Partial<IPodLogSettings>): void
+    {
+        if (change.rows !== undefined && change.rows !== rows)
+            void saveRows(change.rows);
+
+        if (change.width !== undefined && change.width !== width)
+            void saveWidth(change.width);
+    }
 
     const sidebarBg: string = isDark ? "#3a3a3a" : "#e8e8e8";
     const viewBg:    string = isDark ? "#3e3e3e" : "#ffffff";
@@ -85,7 +102,10 @@ export function HomeView(props: IHomeViewProps): ReactElement
                 </nav>
 
                 {selected === "metrics" && <MetricsView service={props.service} style={{ background: viewBg }} />}
-                {selected === "system" && <SystemView service={props.service} logHistory={logHistory} style={{ background: viewBg }} />}
+                {selected === "system" && <SystemView service={props.service} refreshSeconds={refreshSecondsOf(refreshSeconds)}
+                                                         logSettings={{ history, rowsMin, rowsMax, rows, width, pollSeconds }}
+                                                         onLogSettingsChange={handleLogSettingsChange}
+                                                         style={{ background: viewBg }} />}
             </Group>
         </Stack>
     );

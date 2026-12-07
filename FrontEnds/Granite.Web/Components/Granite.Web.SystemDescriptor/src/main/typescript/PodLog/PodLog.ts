@@ -10,6 +10,75 @@ export const DEFAULT_ROWS:        number = 30;
 export const DEFAULT_LOG_HISTORY: number = 5000;
 export const MIN_LOG_HISTORY:     number = 100;
 export const MAX_LOG_HISTORY:     number = 10000;
+export const DEFAULT_REFRESH:     number = 15;
+export const DEFAULT_WIDTH:       number = 880;
+export const DEFAULT_POLL:        number = 2;
+
+export const SYSTEM_PREFERENCES =
+{
+    refreshSeconds: { key: "granite.systemRefreshSeconds", min: 0,               max: 300,             fallback: DEFAULT_REFRESH },
+    history:        { key: "granite.systemLogHistory",     min: MIN_LOG_HISTORY, max: MAX_LOG_HISTORY, fallback: DEFAULT_LOG_HISTORY },
+    rowsMin:        { key: "granite.systemLogRowsMin",     min: 5,               max: 100,             fallback: MIN_ROWS },
+    rowsMax:        { key: "granite.systemLogRowsMax",     min: 10,              max: 500,             fallback: MAX_ROWS },
+    rows:           { key: "granite.systemLogRows",        min: 5,               max: 500,             fallback: DEFAULT_ROWS },
+    width:          { key: "granite.systemLogWidth",       min: 520,             max: 4000,            fallback: DEFAULT_WIDTH },
+    pollSeconds:    { key: "granite.systemLogPollSeconds", min: 1,               max: 30,              fallback: DEFAULT_POLL },
+} as const;
+
+export interface IPodLogSettings
+{
+    readonly history:     number;
+    readonly rowsMin:     number;
+    readonly rowsMax:     number;
+    readonly rows:        number;
+    readonly width:       number;
+    readonly pollSeconds: number;
+}
+
+export type PodLogSettingsInput = { readonly [K in keyof IPodLogSettings]?: unknown };
+
+export const DEFAULT_POD_LOG_SETTINGS: IPodLogSettings =
+{
+    history:     DEFAULT_LOG_HISTORY,
+    rowsMin:     MIN_ROWS,
+    rowsMax:     MAX_ROWS,
+    rows:        DEFAULT_ROWS,
+    width:       DEFAULT_WIDTH,
+    pollSeconds: DEFAULT_POLL,
+};
+
+export function numberIn(value: unknown, min: number, max: number, fallback: number): number
+{
+    const n: number = typeof value === "number" ? value : value == null || value === "" ? NaN : Number(value);
+
+    return Number.isFinite(n) ? Math.min(max,Math.max(min,Math.round(n))) : fallback;
+}
+
+export function refreshSecondsOf(value: unknown): number
+{
+    const p = SYSTEM_PREFERENCES.refreshSeconds;
+
+    return numberIn(value,p.min,p.max,p.fallback);
+}
+
+export function podLogSettingsOf(input: PodLogSettingsInput | null | undefined): IPodLogSettings
+{
+    const p     = SYSTEM_PREFERENCES;
+    const value = input ?? {};
+    const a     = numberIn(value.rowsMin,p.rowsMin.min,p.rowsMin.max,p.rowsMin.fallback);
+    const b     = numberIn(value.rowsMax,p.rowsMax.min,p.rowsMax.max,p.rowsMax.fallback);
+    const min   = Math.min(a,b);
+    const max   = Math.max(a,b);
+
+    return {
+        history:     numberIn(value.history,p.history.min,p.history.max,p.history.fallback),
+        rowsMin:     min,
+        rowsMax:     max,
+        rows:        clampRows(numberIn(value.rows,p.rows.min,p.rows.max,p.rows.fallback),min,max),
+        width:       numberIn(value.width,p.width.min,p.width.max,p.width.fallback),
+        pollSeconds: numberIn(value.pollSeconds,p.pollSeconds.min,p.pollSeconds.max,p.pollSeconds.fallback),
+    };
+}
 
 export interface ILogLine
 {
@@ -33,19 +102,12 @@ export interface ILogSegment
 
 export function logHistoryOf(value: unknown): number
 {
-    const n: number = typeof value === "number" ? value : Number(value);
-
-    if (!Number.isFinite(n))
-    {
-        return DEFAULT_LOG_HISTORY;
-    }
-
-    return Math.min(MAX_LOG_HISTORY,Math.max(MIN_LOG_HISTORY,Math.round(n)));
+    return numberIn(value,MIN_LOG_HISTORY,MAX_LOG_HISTORY,DEFAULT_LOG_HISTORY);
 }
 
-export function clampRows(value: number): number
+export function clampRows(value: number, min: number = MIN_ROWS, max: number = MAX_ROWS): number
 {
-    return Math.min(MAX_ROWS,Math.max(MIN_ROWS,Math.round(value)));
+    return Math.min(max,Math.max(min,Math.round(value)));
 }
 
 export function mergeLines(existing: Array<ILogLine>, incoming: Array<PodLogLineData> | undefined,
