@@ -33,6 +33,9 @@ interface ISessionCommandService
     CompletionStage<ChangePasswordReply>
     changePassword(ChangePasswordRequest request);
 
+    CompletionStage<MergeSessionValuesReply>
+    mergeSessionValues(MergeSessionValuesRequest request);
+
     CompletionStage<RefreshReply>
     refresh(RefreshRequest request);
 

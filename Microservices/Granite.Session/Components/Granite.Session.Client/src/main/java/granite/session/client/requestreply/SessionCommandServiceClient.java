@@ -139,6 +139,17 @@ class SessionCommandServiceClient
     }
 
     @Override
+    public CompletionStage<MergeSessionValuesReply>
+    mergeSessionValues(MergeSessionValuesRequest request)
+    {
+        return
+            doPostAsync(
+                "merge-session-values",
+                MergeSessionValuesReply.class,
+                request);
+    }
+
+    @Override
     public CompletionStage<RefreshReply>
     refresh(RefreshRequest request)
     {

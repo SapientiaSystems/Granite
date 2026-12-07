@@ -6,6 +6,8 @@ package granite.session.server.application;
 
 import granite.session.service.requestreply.ChangePasswordReply;
 import granite.session.service.requestreply.ChangePasswordRequest;
+import granite.session.service.requestreply.MergeSessionValuesReply;
+import granite.session.service.requestreply.MergeSessionValuesRequest;
 import granite.session.service.requestreply.CloseSessionsReply;
 import granite.session.service.requestreply.CloseSessionsRequest;
 import granite.session.service.requestreply.ISessionCommandService;
@@ -129,6 +131,20 @@ class ConcurrencyRetryingSessionCommandService
     changePassword(ChangePasswordRequest request)
     {
         return delegate.changePassword(request);
+    }
+
+    @Override
+    public CompletionStage<MergeSessionValuesReply>
+    mergeSessionValues(MergeSessionValuesRequest request)
+    {
+        return
+            retryOnce(
+                () -> delegate.mergeSessionValues(request),
+                e ->
+                    new MergeSessionValuesReply(request)
+                        .setSuccess(false)
+                        .setFailureMessage("Unable to save session values"),
+                request != null ? request.getRequestId() : null);
     }
 
     @Override

@@ -113,6 +113,16 @@ class SessionCommandServiceController
     }
 
     @PostMapping(
+        value = "/merge-session-values",
+        produces = MediaType.APPLICATION_JSON_VALUE)
+    public @ResponseBody CompletionStage<MergeSessionValuesReply>
+    mergeSessionValues(@RequestBody MergeSessionValuesRequest request)
+    {
+        logger.info("delegating mergeSessionValues to implementation service");
+        return implementation.mergeSessionValues(request);
+    }
+
+    @PostMapping(
         value = "/refresh",
         produces = MediaType.APPLICATION_JSON_VALUE)
     public @ResponseBody CompletionStage<RefreshReply>

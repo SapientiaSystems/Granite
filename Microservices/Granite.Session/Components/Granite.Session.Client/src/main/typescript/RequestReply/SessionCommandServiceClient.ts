@@ -20,6 +20,8 @@ import {
     CloseSessionsRequest,
     ChangePasswordReply,
     ChangePasswordRequest,
+    MergeSessionValuesReply,
+    MergeSessionValuesRequest,
     RefreshReply,
     RefreshRequest,
     ResolveSessionReply,
@@ -117,6 +119,14 @@ class SessionCommandServiceClient
         console.log("SessionCommandServiceClient.changePassword");
         return this.doPost<ChangePasswordReply,ChangePasswordRequest>(
             "change-password",
+            this.initializeRequest(request));
+    }
+
+    mergeSessionValues(request: MergeSessionValuesRequest): ICompletionStage<MergeSessionValuesReply>
+    {
+        console.log("SessionCommandServiceClient.mergeSessionValues");
+        return this.doPost<MergeSessionValuesReply,MergeSessionValuesRequest>(
+            "merge-session-values",
             this.initializeRequest(request));
     }
 

@@ -14,6 +14,8 @@ import {CloseSessionsRequest} from "./CloseSessionsRequest";
 import {CloseSessionsReply} from "./CloseSessionsReply";
 import {ChangePasswordRequest} from "./ChangePasswordRequest";
 import {ChangePasswordReply} from "./ChangePasswordReply";
+import {MergeSessionValuesRequest} from "./MergeSessionValuesRequest";
+import {MergeSessionValuesReply} from "./MergeSessionValuesReply";
 import {RefreshRequest} from "./RefreshRequest";
 import {RefreshReply} from "./RefreshReply";
 import {ResolveSessionRequest} from "./ResolveSessionRequest";
@@ -49,6 +51,9 @@ interface ISessionCommandService
 
     changePassword(request: ChangePasswordRequest):
         ICompletionStage<ChangePasswordReply>;
+
+    mergeSessionValues(request: MergeSessionValuesRequest):
+        ICompletionStage<MergeSessionValuesReply>;
 
     refresh(request: RefreshRequest):
         ICompletionStage<RefreshReply>;
