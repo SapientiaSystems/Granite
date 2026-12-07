@@ -16,7 +16,7 @@ import { useAuthentication }                            from "granite.web.authen
 import { SystemGrid, buildSystemRows, isPodRow, stateColor,
          stateLabel, stateOf }                          from "../View";
 import type { ISystemRow }                              from "../View";
-import { PodLogWindow, logHistoryOf }                   from "../Log";
+import { PodLogWindow, logHistoryOf }                   from "../PodLog";
 
 const SOURCE:          string = "Home.System";
 const DESTINATION:     string = "SystemView";

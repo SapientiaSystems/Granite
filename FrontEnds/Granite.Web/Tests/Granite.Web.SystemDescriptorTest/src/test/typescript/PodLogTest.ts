@@ -3,8 +3,8 @@
 //////////////////////////////////////////////////////////////////////////////
 
 import { describe, expect, it } from "vitest";
-import { clampRows, findMatches, logHistoryOf, mergeLines, nextMatch, segmentsOf, trimTo } from "granite.web.systemdescriptor/Log";
-import type { ILogLine } from "granite.web.systemdescriptor/Log";
+import { clampRows, findMatches, logHistoryOf, mergeLines, nextMatch, segmentsOf, trimTo } from "granite.web.systemdescriptor/PodLog";
+import type { ILogLine } from "granite.web.systemdescriptor/PodLog";
 
 function lines(...texts: Array<string>): Array<ILogLine>
 {

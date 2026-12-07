@@ -7,7 +7,7 @@ import { Alert, NumberInput, Paper, Text, Title } from "@mantine/core";
 import { hasAuthority, useAuthentication }     from "granite.web.authentication/Authentication";
 import { usePreference, usePreferences }       from "granite.web.account/Preference";
 import { DEFAULT_LOG_HISTORY, MAX_LOG_HISTORY,
-         MIN_LOG_HISTORY, logHistoryOf }        from "granite.web.systemdescriptor/Log";
+         MIN_LOG_HISTORY, logHistoryOf }        from "granite.web.systemdescriptor/PodLog";
 
 export const SYSTEM_LOG_HISTORY: string = "granite.systemLogHistory";
 
