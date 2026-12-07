@@ -164,7 +164,8 @@ class GraniteGatewayServerConfiguration
                                 "/session-command-service/complete-okta-login",
                                 "/session-command-service/verify-login-code",
                                 "/session-command-service/issue-delegated-token",
-                                "/session-command-service/change-password")
+                                "/session-command-service/change-password",
+                                "/session-command-service/merge-session-values")
                             .hasAuthority(GraniteAuthorities.SCOPE_INTERNAL);
                         exchanges.pathMatchers(HttpMethod.OPTIONS,"/**").permitAll();
                         exchanges.matchers(publicMatcher).permitAll();

@@ -186,6 +186,16 @@ class GatewayRoleRulesTest
 
     @Test
     public void
+    mergeSessionValuesIsOnlyForServiceTokens()
+        throws Exception
+    {
+        assertForbidden(HttpMethod.POST,"/session-command-service/merge-session-values",backend.sign(List.of("ROLE_ADMIN")));
+        assertAllowed(HttpMethod.POST,"/session-command-service/merge-session-values",backend.signServiceToken(List.of("SCOPE_internal")));
+        assertEquals(401,call(HttpMethod.POST,"/session-command-service/merge-session-values",null));
+    }
+
+    @Test
+    public void
     agentMatrix()
         throws Exception
     {
