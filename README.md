@@ -21,7 +21,7 @@ Granite is a reusable, multi-service Spring Boot backend with a React web front 
 - **Service Tokens**: the FrontEndController and the Agent call services with client-credential tokens (`SCOPE_internal`); the Agent can act for a user with short-lived delegated tokens
 - **Preferences**: per-user, typed preferences declared on the server and edited through `usePreference` on the web side
 - **API Clients**: OAuth2 client-credentials token endpoint, admin-managed Clients, self-service secret rotation, and ClientHost, a separate web app for client administrators
-- **Help Services**: Feedback, Survey, Content (Markdown help with search), Agent (Claude-backed assistant with approval for mutating tools) and SystemDescriptor (the system discovered from Kubernetes, with live pod and database status)
+- **Help Services**: Feedback, Survey, Content (Markdown help with search), Agent (Claude-backed assistant with approval for mutating tools); SystemDescriptor (the system discovered from Kubernetes, with live pod and database status and admin pod log tailing) runs in its own System host
 - **Several Applications in One Browser**: per-application hostnames, cookie prefixes and JWT issuer/audience with Okta single sign-on
 - **Transactional Outbox**: every service's events go through one shared outbox relayed to Kafka
 - **Container Images and Kubernetes**: Jib images for every host and test suite, Docker images for the web apps, kustomize overlays per environment with Maple-style image tags
@@ -81,7 +81,7 @@ User feedback (defects, suggestions, kudos) and satisfaction surveys with admin 
 
 ### Granite.SystemDescriptor
 
-The system's frontends, services and databases, discovered from Kubernetes and stored as a snapshot, plus a live status check (pods, readiness, CloudNativePG instances, replication lag, connections, poolers) behind the Home view's System sub-view. Hosts: CommandHost (8105), QueryHost (8106), or the grouped Help hosts. See [Microservices/Granite.SystemDescriptor/Claude.md](Microservices/Granite.SystemDescriptor/Claude.md).
+The system's frontends, services and databases, discovered from Kubernetes and stored as a snapshot, plus a live status check (pods, readiness, CloudNativePG instances, replication lag, connections, poolers) behind the Home view's System sub-view, and admin pod log tailing. Hosts: CommandHost (8105), QueryHost (8106), or `Granite.System.ServiceHost` (8107, both in one pod). See [Microservices/Granite.SystemDescriptor/Claude.md](Microservices/Granite.SystemDescriptor/Claude.md).
 
 ### Granite.Content
 
@@ -179,7 +179,7 @@ The service-level packages (`granite.<service>.service`, `granite.<service>.clie
 
 ### Docker Images
 
-All 33 images (every host, the grouped Identity and Help hosts, every test suite and the two web apps) are published to GitHub Container Registry under one tag per build, `<version>-<yyyyMMddHHmmss>-<local|dev|test|prod>`; there is no `latest`.
+All 37 images (every host, the grouped Identity, Help and System hosts, every test suite and the two web apps) are published to GitHub Container Registry under one tag per build, `<version>-<yyyyMMddHHmmss>-<local|dev|test|prod>`; there is no `latest`.
 
 ```bash
 docker pull ghcr.io/johnliebenau/granite/granite-gateway-servicehost:1.0.0-SNAPSHOT-20261126191720-dev
@@ -540,6 +540,7 @@ Granite/
 │   ├── Granite.Feedback/             # Feedback
 │   ├── Granite.Survey/               # Surveys
 │   ├── Granite.SystemDescriptor/     # System description and live status
+│   ├── Granite.System/               # System host (SystemDescriptor command + query)
 │   ├── Granite.Content/              # Help content
 │   ├── Granite.Agent/                # Virtual assistant
 │   ├── Granite.FrontEndController/   # Web app operations (User and Admin hosts)
