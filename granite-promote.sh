@@ -111,6 +111,8 @@ ARTIFACTS=(
     granite.frontendcontroller:granite-frontendcontroller-service
     granite.frontendcontroller:granite-frontendcontroller-testsuite
     granite.gateway:granite-gateway-server
+    granite.help:granite-help-server
+    granite.identity:granite-identity-server
     granite.outbox:granite-outbox-server
     granite.session:granite-session-client
     granite.session:granite-session-server
@@ -120,6 +122,11 @@ ARTIFACTS=(
     granite.survey:granite-survey-server
     granite.survey:granite-survey-service
     granite.survey:granite-survey-testsuite
+    granite.system:granite-system-server
+    granite.systemdescriptor:granite-systemdescriptor-client
+    granite.systemdescriptor:granite-systemdescriptor-server
+    granite.systemdescriptor:granite-systemdescriptor-service
+    granite.systemdescriptor:granite-systemdescriptor-testsuite
     granite.user:granite-user-client
     granite.user:granite-user-server
     granite.user:granite-user-service
@@ -140,6 +147,8 @@ NPM_PACKAGES=(
     granite.content.client
     granite.agent.service
     granite.agent.client
+    granite.systemdescriptor.service
+    granite.systemdescriptor.client
     granite.frontendcontroller.service
     granite.frontendcontroller.client
     granite.web.authentication
@@ -150,6 +159,7 @@ NPM_PACKAGES=(
     granite.web.survey
     granite.web.content
     granite.web.agent
+    granite.web.systemdescriptor
     granite.web.account
     granite.web.navigator
 )

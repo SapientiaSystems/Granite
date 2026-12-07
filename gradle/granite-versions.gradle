@@ -9,5 +9,5 @@ ext {
     strata_server_version = "1.0.0"
     strata_client_version = "1.0.0"
     strata_frontendcontroller_version = "1.0.0"
-    strata_outbox_version = "1.1.0-SNAPSHOT"
+    strata_outbox_version = "1.1.0"
 }
