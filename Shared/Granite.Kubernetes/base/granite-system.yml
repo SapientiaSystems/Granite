@@ -495,6 +495,7 @@ spec:
         microservice: help
         role: command
     spec:
+      serviceAccountName: default
       imagePullSecrets:
         - name: ghcr-registry
       containers:
@@ -588,6 +589,7 @@ spec:
         microservice: help
         role: query
     spec:
+      serviceAccountName: default
       imagePullSecrets:
         - name: ghcr-registry
       containers:
