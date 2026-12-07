@@ -2,8 +2,8 @@
 
 [![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](https://opensource.org/licenses/Apache-2.0)
 [![Build Status](https://img.shields.io/badge/build-passing-brightgreen.svg)]()
-[![Release](https://img.shields.io/badge/release-1.0.0-blue.svg)](https://github.com/SapientiaSystems/Granite/releases/tag/v1.0.0)
-[![Snapshot](https://img.shields.io/badge/snapshot-1.1.0--SNAPSHOT-orange.svg)]()
+[![Release](https://img.shields.io/badge/release-1.1.0-blue.svg)](https://github.com/SapientiaSystems/Granite/releases/tag/v1.1.0)
+[![Snapshot](https://img.shields.io/badge/snapshot-1.2.0--SNAPSHOT-orange.svg)]()
 
 Granite is a reusable, multi-service Spring Boot backend with a React web front end, built on the Strata Framework Set. It provides the parts every business application needs: users, sessions with password and Okta login, a role catalog, preferences, API clients, help content, feedback, surveys and a virtual assistant, all behind one Gateway that performs authentication and authorization. Applications (for example Poplar) reuse Granite by extending each service's entry configuration and overriding its seams, and by composing their own web app from Granite's published React components.
 
@@ -133,22 +133,22 @@ The production overlay publishes only the FEC paths, `/gateway-service`, the tok
 
 ## Installation
 
-The current release is **1.0.0**, built against Strata.Foundation, Strata.Client, Strata.Server, Strata.FrontEndController and Strata.Outbox **1.0.0**. To try the latest development build, use `1.1.0-SNAPSHOT` instead (see [Versioning](#versioning)).
+The current release is **1.1.0**, built against Strata.Foundation, Strata.Client, Strata.Server and Strata.FrontEndController **1.0.0** and Strata.Outbox **1.1.0**. To try the latest development build, use `1.2.0-SNAPSHOT` instead (see [Versioning](#versioning)).
 
 ### Gradle
 
 ```gradle
 dependencies {
-    implementation 'granite.foundation:granite-foundation-core:1.0.0'
-    implementation 'granite.user:granite-user-server:1.0.0'
-    implementation 'granite.session:granite-session-server:1.0.0'
-    implementation 'granite.client:granite-client-server:1.0.0'
-    implementation 'granite.frontendcontroller:granite-frontendcontroller-server:1.0.0'
-    implementation 'granite.gateway:granite-gateway-server:1.0.0'
+    implementation 'granite.foundation:granite-foundation-core:1.1.0'
+    implementation 'granite.identity:granite-identity-server:1.1.0'
+    implementation 'granite.help:granite-help-server:1.1.0'
+    implementation 'granite.system:granite-system-server:1.1.0'
+    implementation 'granite.frontendcontroller:granite-frontendcontroller-server:1.1.0'
+    implementation 'granite.gateway:granite-gateway-server:1.1.0'
 }
 ```
 
-Every service publishes `granite.<service>:granite-<service>-service`, `-client`, `-server` and `-testsuite`; Foundation publishes `granite-foundation-core` and `granite-foundation-testsuite`, the Gateway and the Outbox publish `-server` only.
+Every service publishes `granite.<service>:granite-<service>-service`, `-client`, `-server` and `-testsuite`; Foundation publishes `granite-foundation-core` and `granite-foundation-testsuite`; the Gateway, the Outbox and the grouped hosts (`granite.identity:granite-identity-server` for User, Session and Client, `granite.help:granite-help-server` for Content, Agent, Feedback and Survey, `granite.system:granite-system-server` for SystemDescriptor) publish `-server` only. A host that runs one service on its own depends on that service's `-server` instead (for example `granite.user:granite-user-server:1.1.0`).
 
 ### Maven
 
@@ -156,7 +156,7 @@ Every service publishes `granite.<service>:granite-<service>-service`, `-client`
 <dependency>
     <groupId>granite.user</groupId>
     <artifactId>granite-user-server</artifactId>
-    <version>1.0.0</version>
+    <version>1.1.0</version>
 </dependency>
 ```
 
@@ -165,14 +165,14 @@ Every service publishes `granite.<service>:granite-<service>-service`, `-client`
 The TypeScript packages are published to npmjs.org. Install them by dist-tag:
 
 ```bash
-# Current release (1.0.0)
-npm install granite.web.authentication@release-1.0.0 granite.web.account@release-1.0.0
+# Current release (1.1.0)
+npm install granite.web.authentication@release-1.1.0 granite.web.account@release-1.1.0 granite.web.systemdescriptor@release-1.1.0
 
-# Latest development snapshot (1.1.0)
-npm install granite.web.authentication@snapshot-1.1.0 granite.web.account@snapshot-1.1.0
+# Latest development snapshot (1.2.0)
+npm install granite.web.authentication@snapshot-1.2.0 granite.web.account@snapshot-1.2.0
 
 # or, with yarn
-yarn add granite.web.authentication@release-1.0.0 granite.web.user@release-1.0.0 granite.web.client@release-1.0.0
+yarn add granite.web.authentication@release-1.1.0 granite.web.user@release-1.1.0 granite.web.client@release-1.1.0
 ```
 
 The service-level packages (`granite.<service>.service`, `granite.<service>.client`, `granite.frontendcontroller.service` / `.client`) use the same dist-tags.
@@ -182,8 +182,9 @@ The service-level packages (`granite.<service>.service`, `granite.<service>.clie
 All 37 images (every host, the grouped Identity, Help and System hosts, every test suite and the two web apps) are published to GitHub Container Registry under one tag per build, `<version>-<yyyyMMddHHmmss>-<local|dev|test|prod>`; there is no `latest`.
 
 ```bash
-docker pull ghcr.io/johnliebenau/granite/granite-gateway-servicehost:1.0.0-SNAPSHOT-20261126191720-dev
-docker pull ghcr.io/johnliebenau/granite/granite-web-apphost:1.0.0-SNAPSHOT-20261126191720-dev
+docker pull ghcr.io/johnliebenau/granite/granite-gateway-servicehost:1.1.0-SNAPSHOT-20261207150630-dev
+docker pull ghcr.io/johnliebenau/granite/granite-system-servicehost:1.1.0-SNAPSHOT-20261207150630-dev
+docker pull ghcr.io/johnliebenau/granite/granite-web-apphost:1.1.0-SNAPSHOT-20261207150630-dev
 ```
 
 ### Kubernetes
@@ -219,7 +220,7 @@ repositories {
 
 | | Development snapshot | Release |
 |---|---|---|
-| Maven jars | `X.Y.0-SNAPSHOT` (e.g. `1.1.0-SNAPSHOT`) | `X.Y.0` (e.g. `1.0.0`) |
+| Maven jars | `X.Y.0-SNAPSHOT` (e.g. `1.2.0-SNAPSHOT`) | `X.Y.0` (e.g. `1.1.0`) |
 | npm packages | `X.Y.0-snapshot.<timestamp>`, dist-tag `snapshot-X.Y.0` | `X.Y.0-release.<timestamp>`, dist-tags `release-X.Y.0` and `latest` |
 | Docker images | `<version>-<yyyyMMddHHmmss>-local` (developer) or `-dev` (pipeline) | promoted by retag to `-test` and `-prod` (same digest) |
 
@@ -236,7 +237,7 @@ The version is set once in `gradle/granite-versions.gradle` (`major`, `minor`, `
 To release `X.Y.0`:
 
 1. Merge `development` into `release-X.Y`; the build pipeline publishes the snapshot.
-2. Run `./granite-promote.sh --version X.Y.0 --dry-run` (or `.\granite-promote.ps1 -Version X.Y.0 -DryRun`), check the output, then run it without the dry-run flag. Jars are republished as `X.Y.0`; npm packages get their `strata.*` and `granite.*` dependencies pinned to exact release versions.
+2. Run `./granite-promote.sh --version X.Y.0 --dry-run` (or `.\granite-promote.ps1 -Version X.Y.0 -DryRun`), check the output, then run it without the dry-run flag. Jars are republished as `X.Y.0`; each npm package is published as `X.Y.0-release.<timestamp>` with dist-tags `release-X.Y.0` and `latest`, and its `granite.*` and `strata.*` `snapshot-X.Y.0` dependencies become `release-X.Y.0`. Every Granite dependency must itself be a release first (1.1.0 pinned Strata.Outbox 1.1.0). On Windows prefer the `.ps1`: Git Bash's bundled curl can fail mid-run with `getaddrinfo() thread failed to start`.
 3. Promote the images with `granite-image-tags promote` or the image-promotion workflow.
 4. Tag the commit `vX.Y.0`.
 5. Move `development` to the next minor version.
@@ -251,10 +252,11 @@ Each Poplar host depends on the matching Granite `-server` artifact (Gradle abov
 
 ```json
 "dependencies": {
-    "granite.web.authentication": "release-1.0.0",
-    "granite.web.account": "release-1.0.0",
-    "granite.web.user": "release-1.0.0",
-    "granite.web.client": "release-1.0.0"
+    "granite.web.authentication": "release-1.1.0",
+    "granite.web.account": "release-1.1.0",
+    "granite.web.user": "release-1.1.0",
+    "granite.web.client": "release-1.1.0",
+    "granite.web.systemdescriptor": "release-1.1.0"
 }
 ```
 
@@ -493,6 +495,70 @@ Client tokens are refused on Granite's own service paths; Granite ships no Clien
 - One hostname per application, also locally (`granite.localhost`, `poplar.localhost`).
 - A cookie prefix per application: `granite.cookies.prefix=POPLAR` on the FEC and the Gateway, and `cookiePrefix` in `config.js`.
 - A JWT identity per application: `granite.security.jwt.issuer` / `.audience` on every host and the Gateway, and `granite.session.jwt.issuer` / `.audience` on the Session CommandHost (required in `production`).
+
+### 11. System View and Pod Logs
+
+`SystemView` shows every Frontend, Service and Database of the namespace (discovered from Kubernetes by SystemDescriptor, which runs in the `Granite.System.ServiceHost` pod as ServiceAccount `granite-systemdescriptor` with a read-only Role) with live pod, replica and connection status. Admins tail a pod's log from the toolbar or the row's right-click menu, in floating windows that can be detached to a second monitor. Mount `PodLogProvider` around the routes so detached windows stay open while the user moves between views, and feed the window settings from preferences:
+
+```tsx
+import { PodLogProvider, SYSTEM_PREFERENCES, refreshSecondsOf } from "granite.web.systemdescriptor/PodLog";
+import { SystemView }                                           from "granite.web.systemdescriptor/System";
+import { usePreference }                                        from "granite.web.account/Preference";
+
+export function PoplarSystemView()
+{
+    const [refreshSeconds] = usePreference<number>(SYSTEM_PREFERENCES.refreshSeconds.key);
+    const [rows, saveRows] = usePreference<number>(SYSTEM_PREFERENCES.rows.key);
+
+    return <SystemView refreshSeconds={refreshSecondsOf(refreshSeconds)}
+                       logSettings={{ rows }}
+                       onLogSettingsChange={change => change.rows !== undefined && void saveRows(change.rows)} />;
+}
+
+<PodLogProvider>
+    <Routes>
+        <Route path="system" element={<RequireAuthentication><PoplarSystemView /></RequireAuthentication>} />
+    </Routes>
+</PodLogProvider>
+```
+
+Any signed-in user sees the System view; Tail Pod Log and Rediscover are `ROLE_ADMIN` only (the Gateway allows `/systemdescriptor-query-service/get-pod-log` to admins only). The System preferences (`granite.systemRefreshSeconds`, `granite.systemLogHistory`, `granite.systemLogRowsMin`/`RowsMax`/`Rows`, `granite.systemLogWidth`, `granite.systemLogPollSeconds`) are declared by Granite's `preferenceDefinitions()`.
+
+### 12. Remembered Sub-Menus
+
+A view with sub-menus opens the one the user chose last. The choice is kept in the user's Session (`granite.subView.<view>`), so it survives a reload and carries over to the next login:
+
+```tsx
+import { useSubView } from "granite.web.authentication/Authentication";
+
+const ORDER_VIEWS = ["open","planned","shipped"] as const;
+
+export function OrdersView()
+{
+    const [selected, select] = useSubView("orders",ORDER_VIEWS,"open");
+
+    return (
+        <Tabs value={selected} onChange={value => value && select(value as typeof ORDER_VIEWS[number])}>
+            ...
+        </Tabs>
+    );
+}
+```
+
+View names match `[a-z][a-zA-Z0-9]{0,31}` and values `[a-z][a-zA-Z0-9-]{0,31}`; an unknown stored value falls back to the default.
+
+### 13. Two-Factor Login
+
+Two-factor login is off by default. Turn it on for the Session and User CommandHosts (the grouped Identity CommandHost) and enable the channel your users' method needs on the Outbox:
+
+```bash
+TWO_FACTOR_ENABLED=true            # Identity CommandHost
+TWO_FACTOR_EXEMPT_USERS=guest      # optional: accounts that only need their password
+OUTBOX_EMAIL_ENABLED=true          # Outbox host; SMTP from MAIL_SMTP_HOST, MAIL_SMTP_PORT, MAIL_SMTP_USER, MAIL_SMTP_PASSWORD
+OUTBOX_TEXT_ENABLED=true           # optional: TeleSign from TELESIGN_CUSTOMER_ID, TELESIGN_API_KEY
+```
+
+Each user needs a contact in the User `values`: `twoFactorMethod` (`EMAIL` or `TEXT`), `email` or `phone` (E.164). `test` and `production` need the `PendingLogin` table and the `outboxevent.expires` column and index before rollout ([Session Claude.md](Microservices/Granite.Session/Claude.md)).
 
 ## Testing
 
