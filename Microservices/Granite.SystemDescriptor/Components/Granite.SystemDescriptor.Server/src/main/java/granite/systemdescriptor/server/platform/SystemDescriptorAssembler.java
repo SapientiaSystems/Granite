@@ -320,9 +320,13 @@ class SystemDescriptorAssembler
                 case "frontendcontroller" -> ServiceRole.FRONTENDCONTROLLER;
                 case "outbox"             -> ServiceRole.OUTBOX;
                 default                   ->
-                    "command".equals(role)
-                        ? ServiceRole.COMMAND
-                        : "query".equals(role) ? ServiceRole.QUERY : null;
+                    switch (role)
+                    {
+                        case "command" -> ServiceRole.COMMAND;
+                        case "query"   -> ServiceRole.QUERY;
+                        case "service" -> ServiceRole.SERVICE;
+                        default        -> null;
+                    };
             };
     }
 

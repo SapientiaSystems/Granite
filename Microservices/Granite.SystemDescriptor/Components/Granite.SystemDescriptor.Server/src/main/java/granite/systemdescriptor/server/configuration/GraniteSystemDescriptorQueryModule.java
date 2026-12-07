@@ -5,12 +5,10 @@
 package granite.systemdescriptor.server.configuration;
 
 import granite.systemdescriptor.server.application.ApplicationConfiguration;
-import granite.systemdescriptor.server.application.MappingModule;
 import granite.systemdescriptor.server.domain.DomainConfiguration;
 import granite.systemdescriptor.server.platform.PlatformConfiguration;
 import granite.systemdescriptor.server.platform.SystemDescriptorQueryServiceController;
 import granite.systemdescriptor.service.requestreply.ISystemDescriptorQueryService;
-import org.modelmapper.Module;
 import org.springdoc.core.models.GroupedOpenApi;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -22,7 +20,8 @@ import strata.foundation.spring.inject.SingletonScoped;
 @Import({
     ApplicationConfiguration.class,
     DomainConfiguration.class,
-    PlatformConfiguration.class})
+    PlatformConfiguration.class,
+    SystemDescriptorMappingConfiguration.class})
 public
 class GraniteSystemDescriptorQueryModule
 {
@@ -36,21 +35,13 @@ class GraniteSystemDescriptorQueryModule
 
     @Bean
     @SingletonScoped
-    public Module
-    systemDescriptorMappingModule()
-    {
-        return new MappingModule();
-    }
-
-    @Bean
-    @SingletonScoped
     public GroupedOpenApi
     systemDescriptorQueryOpenApi()
     {
         return
             GroupedOpenApi
                 .builder()
-                .group("SystemDescriptor")
+                .group("SystemDescriptor Query")
                 .pathsToMatch(
                     "/systemdescriptor-query-service/**",
                     "/health/**")

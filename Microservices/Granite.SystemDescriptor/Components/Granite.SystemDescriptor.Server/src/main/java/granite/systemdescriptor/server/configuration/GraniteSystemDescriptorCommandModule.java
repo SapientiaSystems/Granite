@@ -6,7 +6,6 @@ package granite.systemdescriptor.server.configuration;
 
 import granite.systemdescriptor.server.application.ApplicationConfiguration;
 import granite.systemdescriptor.server.application.ITransactionalSystemDescriptorCommandService;
-import granite.systemdescriptor.server.application.MappingModule;
 import granite.systemdescriptor.server.domain.DomainConfiguration;
 import granite.systemdescriptor.server.platform.OutboxEventSystemDescriptorEventSender;
 import granite.systemdescriptor.server.platform.PlatformConfiguration;
@@ -14,7 +13,6 @@ import granite.systemdescriptor.server.platform.SystemDescriptorCommandServiceCo
 import granite.systemdescriptor.server.platform.SystemDescriptorSynchronizer;
 import granite.systemdescriptor.service.event.ISystemDescriptorEventSender;
 import granite.systemdescriptor.service.requestreply.ISystemDescriptorCommandService;
-import org.modelmapper.Module;
 import org.springdoc.core.models.GroupedOpenApi;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.annotation.Bean;
@@ -28,7 +26,8 @@ import strata.outbox.core.repository.IOutboxEventRepository;
 @Import({
     ApplicationConfiguration.class,
     DomainConfiguration.class,
-    PlatformConfiguration.class})
+    PlatformConfiguration.class,
+    SystemDescriptorMappingConfiguration.class})
 public
 class GraniteSystemDescriptorCommandModule
 {
@@ -58,21 +57,13 @@ class GraniteSystemDescriptorCommandModule
 
     @Bean
     @SingletonScoped
-    public Module
-    systemDescriptorMappingModule()
-    {
-        return new MappingModule();
-    }
-
-    @Bean
-    @SingletonScoped
     public GroupedOpenApi
     systemDescriptorCommandOpenApi()
     {
         return
             GroupedOpenApi
                 .builder()
-                .group("SystemDescriptor")
+                .group("SystemDescriptor Command")
                 .pathsToMatch(
                     "/systemdescriptor-command-service/**",
                     "/health/**")

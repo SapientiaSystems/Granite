@@ -41,6 +41,7 @@ $Images = @(
     "granite-gateway-servicehost",
     "granite-help-commandhost",
     "granite-help-queryhost",
+    "granite-system-servicehost",
     "granite-identity-commandhost",
     "granite-identity-queryhost",
     "granite-outbox-servicehost",

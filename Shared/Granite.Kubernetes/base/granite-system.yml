@@ -395,6 +395,88 @@ spec:
 apiVersion: apps/v1
 kind: Deployment
 metadata:
+  name: granite-system-servicehost
+  labels:
+    app: granite-system-servicehost
+    system: granite
+    microservice: system
+    role: service
+spec:
+  selector:
+    matchLabels:
+      app: granite-system-servicehost
+  template:
+    metadata:
+      labels:
+        app: granite-system-servicehost
+        system: granite
+        microservice: system
+        role: service
+    spec:
+      serviceAccountName: granite-systemdescriptor
+      imagePullSecrets:
+        - name: ghcr-registry
+      containers:
+        - name: servicehost
+          image: ghcr.io/johnliebenau/granite/granite-system-servicehost:unset
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 8107
+          envFrom:
+            - configMapRef:
+                name: granite-environment
+            - secretRef:
+                name: granite-secrets
+          resources:
+            requests:
+              cpu: 500m
+              memory: 768Mi
+            limits:
+              cpu: "2"
+              memory: 1536Mi
+          startupProbe:
+            httpGet:
+              path: /health/startup
+              port: 8107
+              scheme: HTTPS
+            initialDelaySeconds: 10
+            periodSeconds: 5
+            failureThreshold: 30
+          readinessProbe:
+            httpGet:
+              path: /health/readiness
+              port: 8107
+              scheme: HTTPS
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /health/liveness
+              port: 8107
+              scheme: HTTPS
+            periodSeconds: 15
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: granite-system-servicehost
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: granite-system-servicehost
+  minReplicas: 1
+  maxReplicas: 2
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 80
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
   name: granite-help-commandhost
   labels:
     app: granite-help-commandhost
@@ -413,7 +495,6 @@ spec:
         microservice: help
         role: command
     spec:
-      serviceAccountName: granite-systemdescriptor
       imagePullSecrets:
         - name: ghcr-registry
       containers:
@@ -507,7 +588,6 @@ spec:
         microservice: help
         role: query
     spec:
-      serviceAccountName: granite-systemdescriptor
       imagePullSecrets:
         - name: ghcr-registry
       containers:
@@ -637,10 +717,10 @@ metadata:
 spec:
   type: ClusterIP
   selector:
-    app: granite-help-commandhost
+    app: granite-system-servicehost
   ports:
     - port: 443
-      targetPort: 8101
+      targetPort: 8107
       protocol: TCP
 ---
 apiVersion: v1
@@ -652,10 +732,10 @@ metadata:
 spec:
   type: ClusterIP
   selector:
-    app: granite-help-queryhost
+    app: granite-system-servicehost
   ports:
     - port: 443
-      targetPort: 8102
+      targetPort: 8107
       protocol: TCP
 ---
 apiVersion: v1

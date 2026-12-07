@@ -1,3 +1,3 @@
 export
 type ServiceRole =
-    "COMMAND" | "QUERY" | "GATEWAY" | "FRONTENDCONTROLLER" | "OUTBOX";
+    "COMMAND" | "QUERY" | "GATEWAY" | "FRONTENDCONTROLLER" | "OUTBOX" | "SERVICE";

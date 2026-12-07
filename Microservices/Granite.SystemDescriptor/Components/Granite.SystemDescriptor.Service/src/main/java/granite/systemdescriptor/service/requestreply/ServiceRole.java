@@ -11,7 +11,8 @@ enum ServiceRole
     QUERY,
     GATEWAY,
     FRONTENDCONTROLLER,
-    OUTBOX
+    OUTBOX,
+    SERVICE
 }
 
 //////////////////////////////////////////////////////////////////////////////

@@ -11,12 +11,16 @@ import granite.systemdescriptor.server.domain.SystemDescriptor;
 import granite.systemdescriptor.service.requestreply.DatabaseAccess;
 import granite.systemdescriptor.service.requestreply.DatabaseType;
 import granite.systemdescriptor.service.requestreply.ServiceRole;
+import io.fabric8.kubernetes.api.model.Service;
+import io.fabric8.kubernetes.api.model.apps.Deployment;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -45,6 +49,29 @@ class SystemDescriptorAssemblerTest
         assertEquals("/health/readiness",identity.getHealthPath());
         assertEquals(8103,identity.getPort());
         assertEquals("https",identity.getScheme());
+    }
+
+    @Test
+    public void
+    systemServiceHostServesCommandAndQuery()
+    {
+        KubernetesInventory inventory   = KubernetesFixtures.inventory();
+        List<Deployment>    deployments = new ArrayList<>(inventory.getDeployments());
+        List<Service>       services    = new ArrayList<>(inventory.getServices());
+
+        deployments.add(KubernetesFixtures.deployment("granite-system-servicehost","system","service",8107,1,1));
+        services.add(KubernetesFixtures.service("granite-systemdescriptor-commandhost","granite-system-servicehost"));
+        services.add(KubernetesFixtures.service("granite-systemdescriptor-queryhost","granite-system-servicehost"));
+
+        ServiceDescriptor system =
+            service(
+                new SystemDescriptorAssembler(new SystemDescriptorSettings().setEnvironment("local"),CLOCK)
+                    .assemble(inventory.setDeployments(deployments).setServices(services)),
+                "granite-system-servicehost");
+
+        assertEquals(ServiceRole.SERVICE,system.getRole());
+        assertEquals(Set.of("systemdescriptor"),system.getHostedServices());
+        assertEquals(8107,system.getPort());
     }
 
     @Test

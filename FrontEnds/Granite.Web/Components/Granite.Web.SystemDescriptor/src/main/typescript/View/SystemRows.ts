@@ -38,6 +38,7 @@ const ROLE_LABELS: Record<string,string> =
     GATEWAY:            "gateway",
     FRONTENDCONTROLLER: "front end controller",
     OUTBOX:             "outbox",
+    SERVICE:            "command and query",
 };
 
 const DATABASE_LABELS: Record<string,string> =
