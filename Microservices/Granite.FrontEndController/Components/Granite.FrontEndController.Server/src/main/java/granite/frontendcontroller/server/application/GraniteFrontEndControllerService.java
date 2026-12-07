@@ -21,6 +21,7 @@ import granite.frontendcontroller.server.control.session.VerifyLoginCodeView;
 import granite.frontendcontroller.server.control.session.LoginMethodsView;
 import granite.frontendcontroller.server.control.session.LoginView;
 import granite.frontendcontroller.server.control.session.LogoutView;
+import granite.frontendcontroller.server.control.session.SelectSubViewView;
 import granite.frontendcontroller.server.control.session.SessionLoginSettings;
 import granite.frontendcontroller.server.control.session.SessionStatusView;
 import granite.frontendcontroller.server.control.session.StartOktaLoginView;
@@ -294,7 +295,8 @@ class GraniteFrontEndControllerService
                 "Session.New->CompleteOktaLogin->LoginView",new CompleteOktaLoginView(sessionCommandClient,requestContext,settings,cookies),
                 "Session.New->VerifyLoginCode->LoginView",new VerifyLoginCodeView(sessionCommandClient,requestContext,settings,cookies),
                 "Session.Current->Logout->LoginView",new LogoutView(sessionCommandClient,requestContext,cookies),
-                "Session.Current->ChangePassword->ChangePasswordView",new ChangePasswordView(sessionCommandClient,requestContext,settings));
+                "Session.Current->ChangePassword->ChangePasswordView",new ChangePasswordView(sessionCommandClient,requestContext,settings),
+                "Session.Current->SelectSubView->SessionView",new SelectSubViewView(sessionCommandClient,requestContext));
         sessionOutputActions =
             Map.of(
                 "Session.New->LoginView",new LoginMethodsView(settings),

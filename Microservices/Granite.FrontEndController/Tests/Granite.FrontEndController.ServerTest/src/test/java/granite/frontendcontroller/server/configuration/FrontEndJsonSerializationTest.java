@@ -405,6 +405,24 @@ class FrontEndJsonSerializationTest
 
     @Test
     public void
+    sessionRequestBindsSubViewSelection()
+        throws Exception
+    {
+        SessionInput select =
+            mapper
+                .readValue(
+                    "{\"input\":{\"source\":\"Session.Current\",\"command\":\"SelectSubView\",\"destination\":\"SessionView\","
+                        + "\"subView\":\"home\",\"subViewValue\":\"metrics\"}}",
+                    HandleSessionInputRequest.class)
+                .getInput();
+
+        assertEquals("Session.Current->SelectSubView->SessionView",select.getKey());
+        assertEquals("home",select.getSubView());
+        assertEquals("metrics",select.getSubViewValue());
+    }
+
+    @Test
+    public void
     sessionInputNeverWritesPasswordOrCode()
         throws Exception
     {

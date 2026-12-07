@@ -17,6 +17,8 @@ interface SessionInput
     currentPassword?: string | null;
     newPassword?: string | null;
     loginCode?: string | null;
+    subView?: string | null;
+    subViewValue?: string | null;
 }
 
 //////////////////////////////////////////////////////////////////////////////

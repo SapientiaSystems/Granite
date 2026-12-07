@@ -24,6 +24,7 @@ import org.mockito.Mockito;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 
@@ -139,6 +140,27 @@ class SessionStatusViewTest
 
         Mockito.verify(sessionClient).findSessionsByKey(captor.capture());
         assertEquals("11",captor.getValue().getKey().getValue());
+    }
+
+    @Test
+    public void
+    onlyValidSubViewValuesReachTheOutput()
+        throws Exception
+    {
+        sessionIs(
+            open()
+                .setValues(
+                    Map.of(
+                        "granite.subView.home","metrics",
+                        "granite.subView.help","chat",
+                        "granite.subView.Bad","x",
+                        "granite.subView.odd","<script>",
+                        "granite.rolesAssigned",true,
+                        "secret","value")));
+
+        SessionOutput output = run(SessionTestSupport.context("d",11L,7L));
+
+        assertEquals(Map.of("home","metrics","help","chat"),output.getSubViews());
     }
 
     @Test

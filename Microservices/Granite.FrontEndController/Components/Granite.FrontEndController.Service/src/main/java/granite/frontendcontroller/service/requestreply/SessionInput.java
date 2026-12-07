@@ -34,6 +34,10 @@ class SessionInput
     @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     private String loginCode;
 
+    private String subView;
+
+    private String subViewValue;
+
     public
     SessionInput()
     {
@@ -47,6 +51,8 @@ class SessionInput
         currentPassword = null;
         newPassword = null;
         loginCode = null;
+        subView = null;
+        subViewValue = null;
     }
 
     @Override
@@ -102,6 +108,20 @@ class SessionInput
     setLoginCode(String value)
     {
         loginCode = value;
+        return this;
+    }
+
+    public SessionInput
+    setSubView(String value)
+    {
+        subView = value;
+        return this;
+    }
+
+    public SessionInput
+    setSubViewValue(String value)
+    {
+        subViewValue = value;
         return this;
     }
 
@@ -166,6 +186,12 @@ class SessionInput
 
     public String
     getLoginCode() { return loginCode; }
+
+    public String
+    getSubView() { return subView; }
+
+    public String
+    getSubViewValue() { return subViewValue; }
 
     @Override
     public String
