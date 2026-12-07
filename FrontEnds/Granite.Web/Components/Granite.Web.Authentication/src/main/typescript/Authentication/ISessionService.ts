@@ -18,6 +18,7 @@ export interface ISessionStatus
     passwordSet?:     boolean;
     codeRequired?:    boolean;
     codeDestination?: string;
+    subViews?:        Record<string,string>;
     message?:         string;
 }
 
@@ -56,6 +57,8 @@ export interface ISessionService
     logout(): Promise<ILogoutResult>;
 
     changePassword(currentPassword: string,newPassword: string): Promise<IChangePasswordResult>;
+
+    selectSubView(view: string,value: string): Promise<boolean>;
 }
 
 //////////////////////////////////////////////////////////////////////////////

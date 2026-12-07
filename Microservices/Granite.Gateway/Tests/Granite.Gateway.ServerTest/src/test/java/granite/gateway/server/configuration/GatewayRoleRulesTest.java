@@ -108,6 +108,34 @@ class GatewayRoleRulesTest
 
     @Test
     public void
+    systemMatrix()
+        throws Exception
+    {
+        String admin   = backend.sign(List.of("ROLE_ADMIN"));
+        String auditor = backend.sign(List.of("ROLE_AUDITOR"));
+        String user    = backend.sign(List.of("ROLE_USER"));
+
+        for (String token : List.of(admin,auditor,user))
+        {
+            assertAllowed(HttpMethod.POST,"/frontendcontroller-user-service/get-system-output",token);
+            assertAllowed(HttpMethod.POST,"/frontendcontroller-admin-service/get-system-output",token);
+        }
+
+        assertAllowed(HttpMethod.POST,"/frontendcontroller-user-service/handle-system-input",admin);
+        assertForbidden(HttpMethod.POST,"/frontendcontroller-user-service/handle-system-input",auditor);
+        assertForbidden(HttpMethod.POST,"/frontendcontroller-user-service/handle-system-input",user);
+        assertAllowed(HttpMethod.POST,"/systemdescriptor-query-service/check-system-status",auditor);
+        assertForbidden(HttpMethod.POST,"/systemdescriptor-query-service/check-system-status",user);
+        assertAllowed(HttpMethod.POST,"/systemdescriptor-query-service/get-pod-log",admin);
+        assertForbidden(HttpMethod.POST,"/systemdescriptor-query-service/get-pod-log",auditor);
+        assertForbidden(HttpMethod.POST,"/systemdescriptor-query-service/get-pod-log",user);
+        assertAllowed(HttpMethod.POST,"/systemdescriptor-command-service/discover-system-descriptor",admin);
+        assertForbidden(HttpMethod.POST,"/systemdescriptor-command-service/discover-system-descriptor",auditor);
+        assertEquals(401,call(HttpMethod.POST,"/frontendcontroller-user-service/get-system-output",null));
+    }
+
+    @Test
+    public void
     feedbackMatrix()
         throws Exception
     {
@@ -154,6 +182,16 @@ class GatewayRoleRulesTest
         assertForbidden(HttpMethod.POST,"/session-command-service/change-password",backend.sign(List.of("ROLE_ADMIN")));
         assertAllowed(HttpMethod.POST,"/session-command-service/change-password",backend.signServiceToken(List.of("SCOPE_internal")));
         assertEquals(401,call(HttpMethod.POST,"/session-command-service/change-password",null));
+    }
+
+    @Test
+    public void
+    mergeSessionValuesIsOnlyForServiceTokens()
+        throws Exception
+    {
+        assertForbidden(HttpMethod.POST,"/session-command-service/merge-session-values",backend.sign(List.of("ROLE_ADMIN")));
+        assertAllowed(HttpMethod.POST,"/session-command-service/merge-session-values",backend.signServiceToken(List.of("SCOPE_internal")));
+        assertEquals(401,call(HttpMethod.POST,"/session-command-service/merge-session-values",null));
     }
 
     @Test

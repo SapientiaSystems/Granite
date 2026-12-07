@@ -136,7 +136,9 @@ class PreferencesAssembler
                     .setKey(definition.getKey())
                     .setType(definition.getType().name())
                     .setDefaultValue(definition.getDefaultValue())
-                    .setAllowedValues(new ArrayList<>(definition.getAllowedValues())));
+                    .setAllowedValues(new ArrayList<>(definition.getAllowedValues()))
+                    .setMinimum(definition.getMinimum())
+                    .setMaximum(definition.getMaximum()));
 
         return data;
     }

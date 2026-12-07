@@ -16,6 +16,8 @@ class PreferenceDefinitionData
     private String       type;
     private Object       defaultValue;
     private List<Object> allowedValues;
+    private Double       minimum;
+    private Double       maximum;
 
     public
     PreferenceDefinitionData()
@@ -24,6 +26,8 @@ class PreferenceDefinitionData
         type          = null;
         defaultValue  = null;
         allowedValues = new ArrayList<>();
+        minimum       = null;
+        maximum       = null;
     }
 
     public PreferenceDefinitionData
@@ -54,6 +58,20 @@ class PreferenceDefinitionData
         return this;
     }
 
+    public PreferenceDefinitionData
+    setMinimum(Double value)
+    {
+        minimum = value;
+        return this;
+    }
+
+    public PreferenceDefinitionData
+    setMaximum(Double value)
+    {
+        maximum = value;
+        return this;
+    }
+
     public String
     getKey() { return key; }
 
@@ -65,6 +83,12 @@ class PreferenceDefinitionData
 
     public List<Object>
     getAllowedValues() { return allowedValues; }
+
+    public Double
+    getMinimum() { return minimum; }
+
+    public Double
+    getMaximum() { return maximum; }
 }
 
 //////////////////////////////////////////////////////////////////////////////

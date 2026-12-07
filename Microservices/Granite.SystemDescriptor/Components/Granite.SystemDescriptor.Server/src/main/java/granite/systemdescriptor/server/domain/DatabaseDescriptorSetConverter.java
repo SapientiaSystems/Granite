@@ -1,0 +1,21 @@
+//////////////////////////////////////////////////////////////////////////////
+// DatabaseDescriptorSetConverter.java
+//////////////////////////////////////////////////////////////////////////////
+
+package granite.systemdescriptor.server.domain;
+
+import jakarta.persistence.Converter;
+
+@Converter
+public
+class DatabaseDescriptorSetConverter
+    extends AbstractDescriptorSetConverter<DatabaseDescriptor>
+{
+    public
+    DatabaseDescriptorSetConverter()
+    {
+        super(DatabaseDescriptor.class);
+    }
+}
+
+//////////////////////////////////////////////////////////////////////////////

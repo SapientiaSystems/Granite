@@ -19,6 +19,7 @@ interface SessionOutput
     passwordSet?:     boolean;
     codeDestination?: string | null;
     failureMessages?: Array<string>;
+    subViews?:        Record<string,string>;
 }
 
 //////////////////////////////////////////////////////////////////////////////

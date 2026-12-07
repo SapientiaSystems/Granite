@@ -4,32 +4,28 @@
 
 package granite.frontendcontroller.server.configuration;
 
-import granite.feedback.client.requestreply.FeedbackCommandServiceClient;
 import granite.agent.client.requestreply.AgentCommandServiceClient;
 import granite.agent.client.requestreply.AgentQueryServiceClient;
 import granite.agent.client.requestreply.IAgentCommandServiceClient;
 import granite.agent.client.requestreply.IAgentQueryServiceClient;
-import granite.content.client.requestreply.ContentQueryServiceClient;
-import granite.content.client.requestreply.IContentQueryServiceClient;
 import granite.client.client.requestreply.ClientCommandServiceClient;
 import granite.client.client.requestreply.ClientQueryServiceClient;
 import granite.client.client.requestreply.IClientCommandServiceClient;
 import granite.client.client.requestreply.IClientQueryServiceClient;
-import granite.frontendcontroller.server.application.GraniteClientServiceClients;
-import granite.survey.client.requestreply.SurveyCommandServiceClient;
+import granite.content.client.requestreply.ContentQueryServiceClient;
+import granite.content.client.requestreply.IContentQueryServiceClient;
+import granite.feedback.client.requestreply.FeedbackCommandServiceClient;
 import granite.feedback.client.requestreply.FeedbackQueryServiceClient;
-import granite.survey.client.requestreply.SurveyQueryServiceClient;
 import granite.feedback.client.requestreply.IFeedbackCommandServiceClient;
-import granite.survey.client.requestreply.ISurveyCommandServiceClient;
 import granite.feedback.client.requestreply.IFeedbackQueryServiceClient;
-import granite.survey.client.requestreply.ISurveyQueryServiceClient;
 import granite.foundation.core.security.ApplicationRolesManager;
-import granite.foundation.core.security.GraniteCookieNames;
 import granite.foundation.core.security.GraniteApplicationRolesManagerSupplier;
+import granite.foundation.core.security.GraniteCookieNames;
 import granite.foundation.core.security.GraniteJwtCheckSecurity;
 import granite.foundation.core.security.GraniteJwtDecoderFactory;
 import granite.foundation.core.security.GraniteResourceServerSettings;
 import granite.foundation.core.security.JwtCheckMode;
+import granite.frontendcontroller.server.application.GraniteClientServiceClients;
 import granite.frontendcontroller.server.application.GraniteFrontEndControllerContext;
 import granite.frontendcontroller.server.application.GraniteHelpServiceClients;
 import granite.frontendcontroller.server.application.IServiceTokenSource;
@@ -46,6 +42,14 @@ import granite.session.client.requestreply.ISessionCommandServiceClient;
 import granite.session.client.requestreply.ISessionQueryServiceClient;
 import granite.session.client.requestreply.SessionCommandServiceClient;
 import granite.session.client.requestreply.SessionQueryServiceClient;
+import granite.survey.client.requestreply.ISurveyCommandServiceClient;
+import granite.survey.client.requestreply.ISurveyQueryServiceClient;
+import granite.survey.client.requestreply.SurveyCommandServiceClient;
+import granite.survey.client.requestreply.SurveyQueryServiceClient;
+import granite.systemdescriptor.client.requestreply.ISystemDescriptorCommandServiceClient;
+import granite.systemdescriptor.client.requestreply.ISystemDescriptorQueryServiceClient;
+import granite.systemdescriptor.client.requestreply.SystemDescriptorCommandServiceClient;
+import granite.systemdescriptor.client.requestreply.SystemDescriptorQueryServiceClient;
 import granite.user.client.requestreply.IUserCommandServiceClient;
 import granite.user.client.requestreply.IUserQueryServiceClient;
 import granite.user.client.requestreply.UserCommandServiceClient;
@@ -273,7 +277,9 @@ class AbstractGraniteFrontEndControllerConfiguration<S extends IGraniteFrontEndC
                 .setSurveyQueryClient(this::createSurveyQueryClient)
                 .setContentQueryClient(this::createContentQueryClient)
                 .setAgentCommandClient(this::createAgentCommandClient)
-                .setAgentQueryClient(this::createAgentQueryClient);
+                .setAgentQueryClient(this::createAgentQueryClient)
+                .setSystemDescriptorCommandClient(this::createSystemDescriptorCommandClient)
+                .setSystemDescriptorQueryClient(this::createSystemDescriptorQueryClient);
     }
 
     @Bean(destroyMethod = "close")
@@ -381,6 +387,36 @@ class AbstractGraniteFrontEndControllerConfiguration<S extends IGraniteFrontEndC
         return agentQueryServiceClient();
     }
 
+    @Bean(destroyMethod = "close")
+    @Lazy
+    @SingletonScoped
+    public ISystemDescriptorCommandServiceClient
+    systemDescriptorCommandServiceClient()
+    {
+        return new SystemDescriptorCommandServiceClient(sharedServiceClient(),sharedServiceClientExecutor(),getBaseUrl("systemdescriptor-command-service.base-url"));
+    }
+
+    protected ISystemDescriptorCommandServiceClient
+    createSystemDescriptorCommandClient()
+    {
+        return systemDescriptorCommandServiceClient();
+    }
+
+    @Bean(destroyMethod = "close")
+    @Lazy
+    @SingletonScoped
+    public ISystemDescriptorQueryServiceClient
+    systemDescriptorQueryServiceClient()
+    {
+        return new SystemDescriptorQueryServiceClient(sharedServiceClient(),sharedServiceClientExecutor(),getBaseUrl("systemdescriptor-query-service.base-url"));
+    }
+
+    protected ISystemDescriptorQueryServiceClient
+    createSystemDescriptorQueryClient()
+    {
+        return systemDescriptorQueryServiceClient();
+    }
+
     @Bean
     @SingletonScoped
     public SessionCookies
@@ -406,7 +442,16 @@ class AbstractGraniteFrontEndControllerConfiguration<S extends IGraniteFrontEndC
     protected List<PreferenceDefinition>
     preferenceDefinitions()
     {
-        return List.of(PreferenceDefinition.enumeration("granite.theme",List.of("light","dark"),"dark"));
+        return
+            List.of(
+                PreferenceDefinition.enumeration("granite.theme",List.of("light","dark"),"dark"),
+                PreferenceDefinition.number("granite.systemRefreshSeconds",15,0,300),
+                PreferenceDefinition.number("granite.systemLogHistory",5000,100,10000),
+                PreferenceDefinition.number("granite.systemLogRowsMin",10,5,100),
+                PreferenceDefinition.number("granite.systemLogRowsMax",100,10,500),
+                PreferenceDefinition.number("granite.systemLogRows",30,5,500),
+                PreferenceDefinition.number("granite.systemLogWidth",880,520,4000),
+                PreferenceDefinition.number("granite.systemLogPollSeconds",2,1,30));
     }
 
     protected abstract S

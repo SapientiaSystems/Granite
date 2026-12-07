@@ -21,6 +21,7 @@ import granite.frontendcontroller.server.control.session.VerifyLoginCodeView;
 import granite.frontendcontroller.server.control.session.LoginMethodsView;
 import granite.frontendcontroller.server.control.session.LoginView;
 import granite.frontendcontroller.server.control.session.LogoutView;
+import granite.frontendcontroller.server.control.session.SelectSubViewView;
 import granite.frontendcontroller.server.control.session.SessionLoginSettings;
 import granite.frontendcontroller.server.control.session.SessionStatusView;
 import granite.frontendcontroller.server.control.session.StartOktaLoginView;
@@ -136,6 +137,16 @@ import strata.frontendcontroller.server.application.HandleInputContext;
 import strata.frontendcontroller.service.requestreply.FrontEndInput;
 import strata.frontendcontroller.service.requestreply.FrontEndOutput;
 import strata.frontendcontroller.service.requestreply.GetOutputRequest;
+import granite.frontendcontroller.server.control.system.InitializeSystemView;
+import granite.frontendcontroller.server.control.system.RediscoverSystemView;
+import granite.frontendcontroller.server.control.system.TailPodLog;
+import granite.frontendcontroller.server.control.system.SystemLoader;
+import granite.frontendcontroller.service.requestreply.GetSystemOutputReply;
+import granite.frontendcontroller.service.requestreply.GetSystemOutputRequest;
+import granite.frontendcontroller.service.requestreply.HandleSystemInputReply;
+import granite.frontendcontroller.service.requestreply.HandleSystemInputRequest;
+import granite.frontendcontroller.service.requestreply.SystemInput;
+import granite.frontendcontroller.service.requestreply.SystemOutput;
 
 import java.time.Clock;
 import java.util.Map;
@@ -165,6 +176,8 @@ class GraniteFrontEndControllerService
     private final Map<String,IInputAction<SessionsInput,SessionsOutput>>           sessionsInputActions;
     private final Map<String,IOutputAction<GetSessionsOutputRequest,SessionsOutput>> sessionsOutputActions;
     private final Map<String,IOutputAction<GetHomeOutputRequest,HomeOutput>>         homeOutputActions;
+    private final Map<String,IInputAction<SystemInput,SystemOutput>>                 systemInputActions;
+    private final Map<String,IOutputAction<GetSystemOutputRequest,SystemOutput>>     systemOutputActions;
     private final Map<String,IInputAction<SessionInput,SessionOutput>>             sessionInputActions;
     private final Map<String,IOutputAction<GetSessionOutputRequest,SessionOutput>> sessionOutputActions;
     private final Map<String,IInputAction<PreferencesInput,PreferencesOutput>>             preferencesInputActions;
@@ -246,6 +259,7 @@ class GraniteFrontEndControllerService
         HomeMetricsLoader homeLoader =
             new HomeMetricsLoader(
                 context.getHelpServiceClients(),
+                context.getClientServiceClients(),
                 userQueryClient,
                 sessionQueryClient,
                 new HomeMetricsCalculator(context.getApplicationRoles(),Clock.systemDefaultZone()));
@@ -253,6 +267,16 @@ class GraniteFrontEndControllerService
         homeOutputActions =
             Map.of(
                 "Home.Current->HomeView",new InitializeHomeView(homeLoader,requestContext));
+
+        SystemLoader systemLoader = new SystemLoader(context.getHelpServiceClients(),Clock.systemDefaultZone());
+
+        systemInputActions =
+            Map.of(
+                "Home.System->Rediscover->SystemView",new RediscoverSystemView(context.getHelpServiceClients(),systemLoader,requestContext),
+                "Home.System->TailPodLog->PodLogView",new TailPodLog(context.getHelpServiceClients(),systemLoader,requestContext,Clock.systemDefaultZone()));
+        systemOutputActions =
+            Map.of(
+                "Home.System->SystemView",new InitializeSystemView(systemLoader,requestContext));
 
         SessionsLoader sessionsLoader = new SessionsLoader(sessionQueryClient,userQueryClient);
 
@@ -271,7 +295,8 @@ class GraniteFrontEndControllerService
                 "Session.New->CompleteOktaLogin->LoginView",new CompleteOktaLoginView(sessionCommandClient,requestContext,settings,cookies),
                 "Session.New->VerifyLoginCode->LoginView",new VerifyLoginCodeView(sessionCommandClient,requestContext,settings,cookies),
                 "Session.Current->Logout->LoginView",new LogoutView(sessionCommandClient,requestContext,cookies),
-                "Session.Current->ChangePassword->ChangePasswordView",new ChangePasswordView(sessionCommandClient,requestContext,settings));
+                "Session.Current->ChangePassword->ChangePasswordView",new ChangePasswordView(sessionCommandClient,requestContext,settings),
+                "Session.Current->SelectSubView->SessionView",new SelectSubViewView(sessionCommandClient,requestContext));
         sessionOutputActions =
             Map.of(
                 "Session.New->LoginView",new LoginMethodsView(settings),
@@ -405,6 +430,20 @@ class GraniteFrontEndControllerService
     getHomeOutput(GetHomeOutputRequest request)
     {
         return getOutput(request,context -> dispatchOutput(homeOutputActions,context),GetHomeOutputReply::new);
+    }
+
+    @Override
+    public CompletionStage<GetSystemOutputReply>
+    getSystemOutput(GetSystemOutputRequest request)
+    {
+        return getOutput(request,context -> dispatchOutput(systemOutputActions,context),GetSystemOutputReply::new);
+    }
+
+    @Override
+    public CompletionStage<HandleSystemInputReply>
+    handleSystemInput(HandleSystemInputRequest request)
+    {
+        return handleInput(request,context -> dispatchInput(systemInputActions,context),HandleSystemInputReply::new);
     }
 
     @Override

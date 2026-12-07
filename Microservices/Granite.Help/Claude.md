@@ -2,7 +2,7 @@
 
 ## Overview
 
-Granite.Help hosts **Content**, **Agent**, **Feedback** and **Survey** in one Command pod and one Query pod. It has no domain of its own: each host is a single flattened Spring context that imports the services' modules (`GraniteContentCommandModule`, `GraniteAgentCommandModule`, `GraniteFeedbackCommandModule`, `GraniteSurveyCommandModule`, and the Query modules) and declares their seams once. Service paths, contracts, events and tables are those of the four services (`Microservices/Granite.<Svc>/Claude.md`). These are the hosts Granite's Kubernetes overlays deploy; the individual hosts remain available for applications that host the services separately (root `CLAUDE.md`, "Hosts: grouped or individual").
+Granite.Help hosts **Content**, **Agent**, **Feedback** and **Survey** in one Command pod and one Query pod. It has no domain of its own: each host is a single flattened Spring context that imports the services' modules (`GraniteContentCommandModule`, `GraniteAgentCommandModule`, `GraniteFeedbackCommandModule`, `GraniteSurveyCommandModule`, and the Query modules) and declares their seams once. Service paths, contracts, events and tables are those of the four services (`Microservices/Granite.<Svc>/Claude.md`). These are the hosts Granite's Kubernetes overlays deploy; the individual hosts remain available for applications that host the services separately (root `CLAUDE.md`, "Hosts: grouped or individual"). SystemDescriptor moved to its own pod, `Granite.System.ServiceHost` (`Microservices/Granite.System/Claude.md`).
 
 ## Project Structure
 

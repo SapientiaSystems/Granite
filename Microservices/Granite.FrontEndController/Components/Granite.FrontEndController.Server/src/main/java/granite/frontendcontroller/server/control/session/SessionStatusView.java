@@ -118,6 +118,7 @@ class SessionStatusView
                 .setPasswordSet(password != null && !password.isBlank())
                 .setPasswordEnabled(settings.isPasswordEnabled())
                 .setAuthorities(session.getAuthorities() == null ? Set.of() : session.getAuthorities())
+                .setSubViews(SelectSubViewView.subViewsOf(session.getValues()))
                 .setStatus("AUTHENTICATED");
     }
 

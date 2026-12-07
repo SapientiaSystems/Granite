@@ -42,6 +42,7 @@ export function AuthenticationProvider({ children, authentication }: IAuthentica
                 logout:                 () => manager.logout(),
                 getLoginMethods:        () => manager.getLoginMethods(),
                 changePassword:         (currentPassword: string,newPassword: string) => manager.changePassword(currentPassword,newPassword),
+                selectSubView:          (view: string,value: string) => manager.selectSubView(view,value),
                 cancelReauthentication: () => manager.cancelReauthentication(),
                 createFrontEndClient,
             }),

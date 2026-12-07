@@ -44,6 +44,7 @@ dependencies {
     api "granite.survey:granite-survey-client:$system_version"
     api "granite.content:granite-content-client:$system_version"
     api "granite.agent:granite-agent-client:$system_version"
+    api "granite.systemdescriptor:granite-systemdescriptor-client:$system_version"
     api "granite.foundation:granite-foundation-core:$system_version"
     api "strata.server:strata-server-spring:$strata_server_version"
     api "strata.frontendcontroller:strata-frontendcontroller-server:$strata_frontendcontroller_version"

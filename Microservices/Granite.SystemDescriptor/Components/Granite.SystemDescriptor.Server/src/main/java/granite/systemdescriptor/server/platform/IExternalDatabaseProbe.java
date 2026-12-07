@@ -1,0 +1,17 @@
+//////////////////////////////////////////////////////////////////////////////
+// IExternalDatabaseProbe.java
+//////////////////////////////////////////////////////////////////////////////
+
+package granite.systemdescriptor.server.platform;
+
+import granite.systemdescriptor.server.domain.DatabaseDescriptor;
+import granite.systemdescriptor.service.requestreply.DatabaseStatusData;
+
+public
+interface IExternalDatabaseProbe
+{
+    DatabaseStatusData
+    probe(DatabaseDescriptor database);
+}
+
+//////////////////////////////////////////////////////////////////////////////

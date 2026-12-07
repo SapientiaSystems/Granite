@@ -1,0 +1,15 @@
+//////////////////////////////////////////////////////////////////////////////
+// GraniteSystemDescriptorQueryServerConfiguration.java
+//////////////////////////////////////////////////////////////////////////////
+
+package granite.systemdescriptor.server.configuration;
+
+import org.springframework.context.annotation.Configuration;
+
+@Deprecated
+@Configuration
+public
+class GraniteSystemDescriptorQueryServerConfiguration
+    extends GraniteSystemDescriptorQueryHostConfiguration {}
+
+//////////////////////////////////////////////////////////////////////////////

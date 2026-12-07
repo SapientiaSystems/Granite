@@ -4,6 +4,10 @@
 
 package granite.frontendcontroller.server.control.home;
 
+import granite.client.client.requestreply.IClientQueryServiceClient;
+import granite.client.service.requestreply.ClientData;
+import granite.client.service.requestreply.FindAllClientsRequest;
+import granite.client.service.requestreply.FindClientsReply;
 import granite.feedback.client.requestreply.IFeedbackQueryServiceClient;
 import granite.feedback.service.requestreply.FeedbackData;
 import granite.feedback.service.requestreply.FeedbackStatus;
@@ -11,6 +15,7 @@ import granite.feedback.service.requestreply.FeedbackType;
 import granite.feedback.service.requestreply.FindAllFeedbackReply;
 import granite.feedback.service.requestreply.FindAllFeedbackRequest;
 import granite.foundation.core.security.GraniteApplicationRolesManagerSupplier;
+import granite.frontendcontroller.server.application.GraniteClientServiceClients;
 import granite.frontendcontroller.server.application.GraniteHelpServiceClients;
 import granite.frontendcontroller.server.control.session.SessionTestSupport;
 import granite.frontendcontroller.service.requestreply.GetHomeOutputRequest;
@@ -55,7 +60,9 @@ class HomeViewTest
     private ISessionQueryServiceClient  sessionQueryClient;
     private IFeedbackQueryServiceClient feedbackQueryClient;
     private ISurveyQueryServiceClient   surveyQueryClient;
+    private IClientQueryServiceClient   clientQueryClient;
     private GraniteHelpServiceClients   clients;
+    private GraniteClientServiceClients apiClients;
 
     @BeforeEach
     public void
@@ -65,6 +72,8 @@ class HomeViewTest
         sessionQueryClient  = Mockito.mock(ISessionQueryServiceClient.class);
         feedbackQueryClient = Mockito.mock(IFeedbackQueryServiceClient.class);
         surveyQueryClient   = Mockito.mock(ISurveyQueryServiceClient.class);
+        clientQueryClient   = Mockito.mock(IClientQueryServiceClient.class);
+        apiClients          = new GraniteClientServiceClients().setClientQueryClient(() -> clientQueryClient);
         clients             =
             new GraniteHelpServiceClients()
                 .setFeedbackQueryClient(() -> feedbackQueryClient)
@@ -103,6 +112,17 @@ class HomeViewTest
                         .setSuccess(true)
                         .setFeedback(List.of(new FeedbackData().setType(FeedbackType.DEFECT).setStatus(FeedbackStatus.NEW).setCreated(NOW)))));
         Mockito
+            .when(clientQueryClient.findAllClients(Mockito.any(FindAllClientsRequest.class)))
+            .thenReturn(
+                CompletableFuture.completedFuture(
+                    new FindClientsReply()
+                        .setSuccess(true)
+                        .setClients(
+                            List.of(
+                                new ClientData().setClientId("gc_a").setEnabled(true).setSecretExpiresAt(NOW.plus(Duration.ofDays(10))).setLastTokenIssuedAt(NOW.minus(Duration.ofDays(1))),
+                                new ClientData().setClientId("gc_b").setEnabled(true).setSecretExpiresAt(NOW.plus(Duration.ofDays(90))),
+                                new ClientData().setClientId("gc_c").setEnabled(false).setSecretExpiresAt(NOW.minus(Duration.ofDays(1))).setLastTokenIssuedAt(NOW.minus(Duration.ofDays(30)))))));
+        Mockito
             .when(surveyQueryClient.findAllSurveyResponses(Mockito.any(FindAllSurveyResponsesRequest.class)))
             .thenReturn(CompletableFuture.completedFuture(new FindAllSurveyResponsesReply().setSuccess(false).setFailureMessage("boom")));
     }
@@ -121,6 +141,11 @@ class HomeViewTest
         assertEquals("HomeView",output.getDestination());
         assertEquals(NOW.toString(),output.getGenerated());
         assertEquals(2,output.getUsers().getTotal());
+        assertEquals(3,output.getClients().getTotal());
+        assertEquals(2,output.getClients().getEnabled());
+        assertEquals(1,output.getClients().getByStatus().get(1).getCount());
+        assertEquals(1,output.getClients().getExpiringSoon());
+        assertEquals(1,output.getClients().getRecentlyUsed());
         assertEquals(1,output.getSessions().getOpen());
         assertEquals(1,output.getFeedback().getTotal());
         assertNull(output.getSurvey());
@@ -165,7 +190,7 @@ class HomeViewTest
 
         assertEquals(List.of(InitializeHomeView.NOT_AUTHENTICATED),output.getFailureMessages());
         assertNull(output.getUserId());
-        Mockito.verifyNoInteractions(userQueryClient,sessionQueryClient,feedbackQueryClient,surveyQueryClient);
+        Mockito.verifyNoInteractions(userQueryClient,sessionQueryClient,feedbackQueryClient,surveyQueryClient,clientQueryClient);
     }
 
     private InitializeHomeView
@@ -175,6 +200,7 @@ class HomeViewTest
             new InitializeHomeView(
                 new HomeMetricsLoader(
                     clients,
+                    apiClients,
                     userQueryClient,
                     sessionQueryClient,
                     new HomeMetricsCalculator(new GraniteApplicationRolesManagerSupplier().get(),Clock.fixed(NOW,ZoneOffset.UTC))),

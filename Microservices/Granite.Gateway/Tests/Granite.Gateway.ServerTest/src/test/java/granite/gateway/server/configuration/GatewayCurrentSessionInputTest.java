@@ -103,11 +103,24 @@ class GatewayCurrentSessionInputTest
 
     @Test
     public void
+    anyRoleCanSelectSubView()
+        throws Exception
+    {
+        assertAnyRoleCanPost(input("Session.Current","SelectSubView","SessionView"));
+    }
+
+    @Test
+    public void
     anyRoleCanChangePassword()
         throws Exception
     {
-        String body = input("Session.Current","ChangePassword","ChangePasswordView");
+        assertAnyRoleCanPost(input("Session.Current","ChangePassword","ChangePasswordView"));
+    }
 
+    private void
+    assertAnyRoleCanPost(String body)
+        throws Exception
+    {
         for (String authority : List.of("ROLE_USER","ROLE_AUDITOR","ROLE_CLIENT_ADMIN"))
         {
             String handle = handleFor(authority);

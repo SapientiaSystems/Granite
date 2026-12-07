@@ -21,6 +21,8 @@ import granite.session.service.event.ISessionEventSender;
 import granite.session.service.event.SessionEvent;
 import granite.session.service.requestreply.ChangePasswordReply;
 import granite.session.service.requestreply.ChangePasswordRequest;
+import granite.session.service.requestreply.MergeSessionValuesReply;
+import granite.session.service.requestreply.MergeSessionValuesRequest;
 import granite.session.service.requestreply.CloseSessionsReply;
 import granite.session.service.requestreply.CloseSessionsRequest;
 import granite.session.service.requestreply.IssueDelegatedTokenReply;
@@ -133,6 +135,7 @@ class SessionCommandService
     private static final String   PASSWORD_LOGIN_UNAVAILABLE  = "Password login is not available";
     private static final String   PASSWORD_CHANGE_UNAVAILABLE = "password change is not available";
     private static final String   UNABLE_TO_CHANGE_PASSWORD   = "Unable to change password";
+    private static final String   UNABLE_TO_MERGE_VALUES      = "Unable to save session values";
     private static final String   OKTA_PROVIDER       = "okta";
     private static final String   CODE_SENT           = "Security code sent";
 
@@ -462,6 +465,23 @@ class SessionCommandService
                 .thenApply(this::closeOtherSessions)
                 .thenApply(this::buildChangePasswordReply)
                 .exceptionally(e -> buildChangePasswordReply(e,request));
+    }
+
+    @Override
+    public CompletionStage<MergeSessionValuesReply>
+    mergeSessionValues(MergeSessionValuesRequest request)
+    {
+        logger.debug(
+            "mergeSessionValues({})",
+            request != null ? request.getRequestId() : null);
+        return
+            CompletableFuture
+                .supplyAsync(() -> validateMergeSessionValues(request),new CurrentThreadExecutor())
+                .thenApply(this::mapToMergeSessionValuesContext)
+                .thenApply(this::loadForMergeSessionValues)
+                .thenApply(this::mergeValues)
+                .thenApply(this::buildMergeSessionValuesReply)
+                .exceptionally(e -> buildMergeSessionValuesReply(e,request));
     }
 
     @Override
@@ -1615,6 +1635,64 @@ class SessionCommandService
         return context.setLoaded(found.get());
     }
 
+    protected MergeSessionValuesRequest
+    validateMergeSessionValues(MergeSessionValuesRequest request)
+    {
+        logger.debug("<mergeSessionValues> validate");
+
+        Objects.requireNonNull(request,"request");
+        Objects.requireNonNull(
+            request.getSessionId(),
+            "validation failed: sessionId was not provided");
+        Objects.requireNonNull(
+            request.getValues(),
+            "validation failed: values were not provided");
+
+        if (request.getValues().keySet().stream().anyMatch(k -> k == null || k.isBlank()))
+            throw new IllegalArgumentException("validation failed: a value key was blank");
+
+        return request;
+    }
+
+    protected MergeSessionValuesContext
+    mapToMergeSessionValuesContext(MergeSessionValuesRequest request)
+    {
+        logger.debug("<mergeSessionValues> mapToContext({})",request.getRequestId());
+        return new MergeSessionValuesContext(request);
+    }
+
+    protected MergeSessionValuesContext
+    loadForMergeSessionValues(MergeSessionValuesContext context)
+    {
+        logger.debug("<mergeSessionValues> load({})",context.getSessionId());
+
+        Optional<Session> found = repository.findById(context.getSessionId());
+
+        if (found.isEmpty()
+            || found.get().isClosed()
+            || found.get().getExpires() == null
+            || !found.get().getExpires().isAfter(Instant.now(clock)))
+            return context.setFailureMessage(INVALID_SESSION);
+
+        return context.setLoaded(found.get());
+    }
+
+    protected MergeSessionValuesContext
+    mergeValues(MergeSessionValuesContext context)
+    {
+        logger.debug("<mergeSessionValues> merge");
+
+        if (context.isRefused())
+            return context;
+
+        Session             session = context.getLoaded();
+        Map<String,Object>  merged  = new LinkedHashMap<>(session.getValues() != null ? session.getValues() : Map.of());
+
+        merged.putAll(context.getRequest().getValues());
+        session.setValues(merged);
+        return context.setLoaded(repository.save(session));
+    }
+
     protected ChangePasswordContext
     changeUserPassword(ChangePasswordContext context)
     {
@@ -2088,6 +2166,38 @@ class SessionCommandService
             new ChangePasswordReply(context.getRequest())
                 .setSuccess(true)
                 .setSuccessMessage("Password changed");
+    }
+
+    private MergeSessionValuesReply
+    buildMergeSessionValuesReply(MergeSessionValuesContext context)
+    {
+        if (context.isRefused())
+        {
+            logger.info("<mergeSessionValues> refused: {}",context.getFailureMessage());
+            return
+                new MergeSessionValuesReply(context.getRequest())
+                    .setSuccess(false)
+                    .setFailureMessage(context.getFailureMessage());
+        }
+
+        logger.debug(
+            "<mergeSessionValues> session: {} merged {} value(s)",
+            context.getSessionId(),
+            context.getRequest().getValues().size());
+        return
+            new MergeSessionValuesReply(context.getRequest())
+                .setSuccess(true);
+    }
+
+    private MergeSessionValuesReply
+    buildMergeSessionValuesReply(Throwable e,MergeSessionValuesRequest request)
+    {
+        logger.info("<mergeSessionValues> exception reply: {}",rootCauseName(e));
+        return
+            new MergeSessionValuesReply(request)
+                .setSuccess(false)
+                .setFailureMessage(UNABLE_TO_MERGE_VALUES)
+                .setException(ExceptionData.of(e));
     }
 
     private ChangePasswordReply

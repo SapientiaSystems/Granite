@@ -5,6 +5,7 @@
 import type { ReactElement }    from "react";
 import { Group, Title, Stack }  from "@mantine/core";
 import { PreferencesView }      from "granite.web.account/Preference";
+import { SystemPreferencesSection } from "./SystemPreferencesSection";
 
 export interface IUserViewProps
 {
@@ -22,7 +23,9 @@ export function AccountView(props: IUserViewProps): ReactElement
                 <PreferencesView
                     userName={props.userName ?? "Sample User"}
                     userRole={props.userRole ?? "User"}
-                />
+                >
+                    <SystemPreferencesSection />
+                </PreferencesView>
             </Stack>
         </Stack>
     );

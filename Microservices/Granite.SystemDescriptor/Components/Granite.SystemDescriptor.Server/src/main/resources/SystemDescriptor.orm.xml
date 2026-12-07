@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<entity-mappings>
+    xmlns="http://java.sun.com/xml/ns/persistence/orm"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    version="1.0"
+    xsi:schemaLocation="http://java.sun.com/xml/ns/persistence/orm http://java.sun.com/xml/ns/persistence/orm_1_0.xsd">
+    <description>SystemDescriptor object relational entity mappings</description>
+
+    <entity class="granite.systemdescriptor.server.domain.SystemDescriptor" access="PROPERTY">
+        <table name="SystemDescriptor"/>
+        <inheritance strategy="SINGLE_TABLE"/>
+        <attributes>
+            <id name="primaryId">
+                <column name="systemDescriptorId"/>
+                <generated-value strategy="IDENTITY"/>
+            </id>
+            <basic name="created">
+                <column name="created"/>
+            </basic>
+            <basic name="lastModified">
+                <column name="lastModified"/>
+            </basic>
+            <basic name="systemKey" optional="false">
+                <column name="systemKey" nullable="false" unique="true" column-definition="VARCHAR(128)"/>
+            </basic>
+            <basic name="environment">
+                <column name="environment" column-definition="VARCHAR(64)"/>
+            </basic>
+            <basic name="discovered">
+                <column name="discovered"/>
+            </basic>
+            <basic name="kubernetes" optional="false">
+                <column name="kubernetes" nullable="false"/>
+            </basic>
+            <basic name="frontends" access="FIELD">
+                <column name="frontends" column-definition="TEXT"/>
+                <convert converter="granite.systemdescriptor.server.domain.FrontEndDescriptorSetConverter"/>
+            </basic>
+            <basic name="services" access="FIELD">
+                <column name="services" column-definition="TEXT"/>
+                <convert converter="granite.systemdescriptor.server.domain.ServiceDescriptorSetConverter"/>
+            </basic>
+            <basic name="databases" access="FIELD">
+                <column name="databases" column-definition="TEXT"/>
+                <convert converter="granite.systemdescriptor.server.domain.DatabaseDescriptorSetConverter"/>
+            </basic>
+            <version name="version">
+                <column name="version"/>
+            </version>
+            <transient name="self"/>
+            <transient name="observers"/>
+            <transient name="systemDescriptorId"/>
+            <transient name="elementNames"/>
+        </attributes>
+    </entity>
+</entity-mappings>

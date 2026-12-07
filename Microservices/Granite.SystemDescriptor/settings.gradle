@@ -1,0 +1,49 @@
+pluginManagement {
+    repositories {
+        gradlePluginPortal()
+        mavenCentral()
+    }
+}
+
+dependencyResolutionManagement {
+    repositoriesMode.set(RepositoriesMode.PREFER_PROJECT)
+    repositories {
+        mavenCentral()
+        mavenLocal()
+        maven {
+            name "GitHub-StrataFrameworkSet-Packages"
+            url "https://maven.pkg.github.com/StrataFrameworkSet/repository"
+            credentials {
+                username = "$System.env.REPOSITORY_USER"
+                password = "$System.env.REPOSITORY_PASSWORD"
+            }
+        }
+        maven {
+            name "Confluent"
+            url "https://packages.confluent.io/maven"
+        }
+        maven {
+            name "Jabylon"
+            url "https://www.jabylon.org/maven/"
+        }
+    }
+}
+
+rootProject.name = 'Granite.SystemDescriptor'
+
+// Applications
+include 'Applications:Granite.SystemDescriptor.CommandHost'
+include 'Applications:Granite.SystemDescriptor.QueryHost'
+
+// Components
+include 'Components:Granite.SystemDescriptor.Service'
+include 'Components:Granite.SystemDescriptor.Client'
+include 'Components:Granite.SystemDescriptor.Server'
+
+// Tests
+include 'Tests:Granite.SystemDescriptor.ServiceTest'
+include 'Tests:Granite.SystemDescriptor.ClientTest'
+include 'Tests:Granite.SystemDescriptor.ServerTest'
+include 'Tests:Granite.SystemDescriptor.TestSuite'
+
+

@@ -21,7 +21,7 @@ Granite is a reusable, multi-service Spring Boot backend with a React web front 
 - **Service Tokens**: the FrontEndController and the Agent call services with client-credential tokens (`SCOPE_internal`); the Agent can act for a user with short-lived delegated tokens
 - **Preferences**: per-user, typed preferences declared on the server and edited through `usePreference` on the web side
 - **API Clients**: OAuth2 client-credentials token endpoint, admin-managed Clients, self-service secret rotation, and ClientHost, a separate web app for client administrators
-- **Help Services**: Feedback, Survey, Content (Markdown help with search) and Agent (Claude-backed assistant with approval for mutating tools)
+- **Help Services**: Feedback, Survey, Content (Markdown help with search), Agent (Claude-backed assistant with approval for mutating tools); SystemDescriptor (the system discovered from Kubernetes, with live pod and database status and admin pod log tailing) runs in its own System host
 - **Several Applications in One Browser**: per-application hostnames, cookie prefixes and JWT issuer/audience with Okta single sign-on
 - **Transactional Outbox**: every service's events go through one shared outbox relayed to Kafka
 - **Container Images and Kubernetes**: Jib images for every host and test suite, Docker images for the web apps, kustomize overlays per environment with Maple-style image tags
@@ -61,7 +61,7 @@ The detailed security model (tokenless paths, production Ingress, rate limits) i
 
 ## Components
 
-Each microservice has `Service` (request/reply types, Java and TypeScript), `Server` (configuration, services, repositories), `Client` (Java and TypeScript REST clients) and `TestSuite` components, plus Spring Boot hosts. User, Session and Client also run together in the grouped **Granite.Identity** hosts (CommandHost 8103, QueryHost 8104), and Content, Agent, Feedback and Survey in the grouped **Granite.Help** hosts (CommandHost 8101, QueryHost 8102); Granite's Kubernetes overlays deploy the grouped hosts (four pods instead of fourteen), and the individual hosts stay available. See [Microservices/Granite.Identity/Claude.md](Microservices/Granite.Identity/Claude.md) and [Microservices/Granite.Help/Claude.md](Microservices/Granite.Help/Claude.md). Service-specific documentation lives next to the code (`Microservices/<Service>/CLAUDE.md` or `Claude.md`).
+Each microservice has `Service` (request/reply types, Java and TypeScript), `Server` (configuration, services, repositories), `Client` (Java and TypeScript REST clients) and `TestSuite` components, plus Spring Boot hosts. User, Session and Client also run together in the grouped **Granite.Identity** hosts (CommandHost 8103, QueryHost 8104), and Content, Agent, Feedback, Survey and SystemDescriptor in the grouped **Granite.Help** hosts (CommandHost 8101, QueryHost 8102); Granite's Kubernetes overlays deploy the grouped hosts (four pods instead of sixteen), and the individual hosts stay available. See [Microservices/Granite.Identity/Claude.md](Microservices/Granite.Identity/Claude.md) and [Microservices/Granite.Help/Claude.md](Microservices/Granite.Help/Claude.md). Service-specific documentation lives next to the code (`Microservices/<Service>/CLAUDE.md` or `Claude.md`).
 
 ### Granite.User
 
@@ -78,6 +78,10 @@ API Clients: id, hashed secret, catalog roles, owners, expiry and rotation. Host
 ### Granite.Feedback and Granite.Survey
 
 User feedback (defects, suggestions, kudos) and satisfaction surveys with admin review. Hosts: Feedback CommandHost (8086) / QueryHost (8087), Survey CommandHost (8091) / QueryHost (8092).
+
+### Granite.SystemDescriptor
+
+The system's frontends, services and databases, discovered from Kubernetes and stored as a snapshot, plus a live status check (pods, readiness, CloudNativePG instances, replication lag, connections, poolers) behind the Home view's System sub-view, and admin pod log tailing. Hosts: CommandHost (8105), QueryHost (8106), or `Granite.System.ServiceHost` (8107, both in one pod). See [Microservices/Granite.SystemDescriptor/Claude.md](Microservices/Granite.SystemDescriptor/Claude.md).
 
 ### Granite.Content
 
@@ -117,7 +121,7 @@ All operations are `POST` with JSON bodies, reached through the Gateway.
 
 | Service path | Operations |
 |---|---|
-| `/frontendcontroller-user-service`, `/frontendcontroller-admin-service` | `get-/handle-` pairs for Users, Session, Sessions, Preferences, Home, Clients, Owned clients, Feedback, Feedback review, Survey, Survey review, Content, Agent |
+| `/frontendcontroller-user-service`, `/frontendcontroller-admin-service` | `get-/handle-` pairs for Users, Session, Sessions, Preferences, Home, System, Clients, Owned clients, Feedback, Feedback review, Survey, Survey review, Content, Agent |
 | `/user-command-service`, `/user-query-service` | user create/update/delete, password, values; user queries |
 | `/session-command-service` | `login`, `refresh`, `logout`, Okta start/complete, `verify-login-code`, `issue-service-token`, `issue-delegated-token`, `oauth2/token`, `/.well-known/jwks.json` |
 | `/session-query-service` | session queries, `find-sessions-by-key` |
@@ -175,7 +179,7 @@ The service-level packages (`granite.<service>.service`, `granite.<service>.clie
 
 ### Docker Images
 
-All 33 images (every host, the grouped Identity and Help hosts, every test suite and the two web apps) are published to GitHub Container Registry under one tag per build, `<version>-<yyyyMMddHHmmss>-<local|dev|test|prod>`; there is no `latest`.
+All 37 images (every host, the grouped Identity, Help and System hosts, every test suite and the two web apps) are published to GitHub Container Registry under one tag per build, `<version>-<yyyyMMddHHmmss>-<local|dev|test|prod>`; there is no `latest`.
 
 ```bash
 docker pull ghcr.io/johnliebenau/granite/granite-gateway-servicehost:1.0.0-SNAPSHOT-20261126191720-dev
@@ -535,6 +539,8 @@ Granite/
 │   ├── Granite.Client/               # API Clients
 │   ├── Granite.Feedback/             # Feedback
 │   ├── Granite.Survey/               # Surveys
+│   ├── Granite.SystemDescriptor/     # System description and live status
+│   ├── Granite.System/               # System host (SystemDescriptor command + query)
 │   ├── Granite.Content/              # Help content
 │   ├── Granite.Agent/                # Virtual assistant
 │   ├── Granite.FrontEndController/   # Web app operations (User and Admin hosts)

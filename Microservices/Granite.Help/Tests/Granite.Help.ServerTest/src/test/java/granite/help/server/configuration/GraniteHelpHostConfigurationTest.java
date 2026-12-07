@@ -37,8 +37,8 @@ import org.springdoc.core.models.GroupedOpenApi;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.web.context.request.RequestContextHolder;
-import strata.server.spring.inject.RequestAttributeMap;
 import strata.outbox.core.repository.IOutboxEventRepository;
+import strata.server.spring.inject.RequestAttributeMap;
 
 import java.util.List;
 import java.util.Set;

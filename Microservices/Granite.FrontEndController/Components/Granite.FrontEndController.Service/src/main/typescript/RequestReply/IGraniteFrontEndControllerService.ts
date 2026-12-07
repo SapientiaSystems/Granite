@@ -34,6 +34,10 @@ import type { GetFeedbackReviewOutputReply }       from "./GetFeedbackReviewOutp
 import type { GetSurveyReviewOutputReply }       from "./GetSurveyReviewOutputReply";
 import type { GetHomeOutputRequest }             from "./GetHomeOutputRequest";
 import type { GetHomeOutputReply }               from "./GetHomeOutputReply";
+import type { GetSystemOutputRequest }           from "./GetSystemOutputRequest";
+import type { GetSystemOutputReply }             from "./GetSystemOutputReply";
+import type { HandleSystemInputRequest }         from "./HandleSystemInputRequest";
+import type { HandleSystemInputReply }           from "./HandleSystemInputReply";
 import type { HandleSessionsInputRequest } from "./HandleSessionsInputRequest";
 import type { HandleSessionsInputReply }   from "./HandleSessionsInputReply";
 import type { GetSessionsOutputRequest }   from "./GetSessionsOutputRequest";
@@ -84,6 +88,10 @@ interface IGraniteFrontEndControllerService
     getSurveyReviewOutput(request: GetSurveyReviewOutputRequest): ICompletionStage<GetSurveyReviewOutputReply>;
 
     getHomeOutput(request: GetHomeOutputRequest): ICompletionStage<GetHomeOutputReply>;
+
+    getSystemOutput(request: GetSystemOutputRequest): ICompletionStage<GetSystemOutputReply>;
+
+    handleSystemInput(request: HandleSystemInputRequest): ICompletionStage<HandleSystemInputReply>;
 
     handleSessionsInput(request: HandleSessionsInputRequest): ICompletionStage<HandleSessionsInputReply>;
 

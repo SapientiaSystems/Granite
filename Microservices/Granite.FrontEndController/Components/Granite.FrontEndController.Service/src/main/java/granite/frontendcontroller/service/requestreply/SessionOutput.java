@@ -8,7 +8,9 @@ import strata.frontendcontroller.service.requestreply.FrontEndOutput;
 
 import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 public
@@ -26,6 +28,7 @@ class SessionOutput
     private boolean      passwordSet;
     private String       codeDestination;
     private List<String> failureMessages;
+    private Map<String,String> subViews;
 
     public
     SessionOutput()
@@ -42,6 +45,7 @@ class SessionOutput
         passwordSet     = false;
         codeDestination = null;
         failureMessages = new ArrayList<>();
+        subViews        = new LinkedHashMap<>();
     }
 
     @Override
@@ -149,6 +153,13 @@ class SessionOutput
         return this;
     }
 
+    public SessionOutput
+    setSubViews(Map<String,String> value)
+    {
+        subViews = value == null ? new LinkedHashMap<>() : value;
+        return this;
+    }
+
     public String
     getStatus() { return status; }
 
@@ -181,6 +192,9 @@ class SessionOutput
 
     public List<String>
     getFailureMessages() { return failureMessages; }
+
+    public Map<String,String>
+    getSubViews() { return subViews; }
 }
 
 //////////////////////////////////////////////////////////////////////////////

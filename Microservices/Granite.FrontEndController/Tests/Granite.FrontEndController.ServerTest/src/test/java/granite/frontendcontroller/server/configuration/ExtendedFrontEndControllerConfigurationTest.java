@@ -115,7 +115,49 @@ class ExtendedFrontEndControllerConfigurationTest
         for (PreferenceDefinitionData definition : output.getDefinitions())
             keys.add(definition.getKey());
 
-        assertEquals(List.of("granite.theme","echo.loud"),keys);
+        assertEquals(
+            List.of(
+                "granite.theme",
+                "granite.systemRefreshSeconds",
+                "granite.systemLogHistory",
+                "granite.systemLogRowsMin",
+                "granite.systemLogRowsMax",
+                "granite.systemLogRows",
+                "granite.systemLogWidth",
+                "granite.systemLogPollSeconds",
+                "echo.loud"),
+            keys);
+    }
+
+    @Test
+    public void
+    systemPreferencesCarryTheirDefaultsAndRanges()
+    {
+        PreferencesOutput output =
+            service(configuration(null))
+                .getPreferencesOutput(new GetPreferencesOutputRequest().setSource("Preferences.Current").setDestination("PreferencesView"))
+                .toCompletableFuture()
+                .join()
+                .getOutput();
+
+        List<String> ranges = new ArrayList<>();
+
+        for (PreferenceDefinitionData definition : output.getDefinitions())
+            if (definition.getKey().startsWith("granite.system"))
+                ranges.add(
+                    definition.getKey() + "=" + definition.getDefaultValue() + " "
+                        + definition.getMinimum().intValue() + ".." + definition.getMaximum().intValue());
+
+        assertEquals(
+            List.of(
+                "granite.systemRefreshSeconds=15 0..300",
+                "granite.systemLogHistory=5000 100..10000",
+                "granite.systemLogRowsMin=10 5..100",
+                "granite.systemLogRowsMax=100 10..500",
+                "granite.systemLogRows=30 5..500",
+                "granite.systemLogWidth=880 520..4000",
+                "granite.systemLogPollSeconds=2 1..30"),
+            ranges);
     }
 
     @Test

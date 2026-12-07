@@ -15,3 +15,4 @@ export type {IAuthenticationProviderProps}                                      
 export {AuthenticationProvider}                                                      from "./AuthenticationProvider";
 export type {IRequireAuthenticationProps}                                            from "./RequireAuthentication";
 export {RequireAuthentication}                                                       from "./RequireAuthentication";
+export {subViewOf,useSubView}                                                        from "./SubView";

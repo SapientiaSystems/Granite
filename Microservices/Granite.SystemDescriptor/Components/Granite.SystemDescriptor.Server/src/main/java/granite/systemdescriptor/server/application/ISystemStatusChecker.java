@@ -1,0 +1,17 @@
+//////////////////////////////////////////////////////////////////////////////
+// ISystemStatusChecker.java
+//////////////////////////////////////////////////////////////////////////////
+
+package granite.systemdescriptor.server.application;
+
+import granite.systemdescriptor.server.domain.SystemDescriptor;
+import granite.systemdescriptor.service.requestreply.SystemStatusData;
+
+public
+interface ISystemStatusChecker
+{
+    SystemStatusData
+    check(SystemDescriptor snapshot);
+}
+
+//////////////////////////////////////////////////////////////////////////////

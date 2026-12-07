@@ -884,6 +884,8 @@ function Remove-RetiredHosts {
         "granite-client-queryhost",
         "granite-feedback-commandhost",
         "granite-feedback-queryhost",
+        "granite-systemdescriptor-commandhost",
+        "granite-systemdescriptor-queryhost",
         "granite-survey-commandhost",
         "granite-survey-queryhost",
         "granite-content-commandhost",

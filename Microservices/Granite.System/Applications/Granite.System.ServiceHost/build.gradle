@@ -1,0 +1,49 @@
+plugins {
+    id 'java'
+    id "com.google.cloud.tools.jib" version "3.4.2"
+}
+
+sourceSets {
+    main.java.srcDirs = ['src/main/java']
+    main.resources.srcDirs = ['src/main/resources']
+    test.java.srcDirs = ['src/unused']
+    test.resources.srcDirs = ['src/unused']
+}
+
+task sourceJar(type: Jar) {
+    from sourceSets.main.allJava
+}
+
+dependencies {
+    implementation project(":Components:Granite.System.Server")
+}
+
+jib {
+    from {
+        image = "amazoncorretto:23-alpine"
+        auth {
+            username = "$System.env.DOCKER_USER"
+            password = "$System.env.DOCKER_PASSWORD"
+        }
+    }
+    to {
+        image = "ghcr.io/johnliebenau/granite/granite-system-servicehost"
+        auth {
+            username = "$System.env.REPOSITORY_USER"
+            password = "$System.env.REPOSITORY_PASSWORD"
+        }
+    }
+    container {
+        environment = [PROPERTIES_ENCRYPTION_KEY:""+"$System.env.PROPERTIES_ENCRYPTION_KEY"]
+        jvmFlags = ["-XX:MaxRAMPercentage=75.0"]
+        extraClasspath = [".build/libs/Granite.System.ServiceHost-${version}.jar"]
+        mainClass = "granite.system.servicehost.main.SystemServiceHost"
+        ports = ['8107']
+        format = 'OCI'
+    }
+}
+apply from: rootProject.file('../../gradle/granite-image.gradle')
+
+tasks.named('build') {
+    finalizedBy('jib')
+}

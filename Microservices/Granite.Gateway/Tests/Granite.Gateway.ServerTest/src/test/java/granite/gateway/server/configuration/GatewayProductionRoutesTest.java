@@ -53,7 +53,9 @@ class GatewayProductionRoutesTest
             "/content-command-service/upsert-content-documents",
             "/outbox-service/get-entries",
             "/client-query-service/find-clients-by-key",
-            "/client-command-service/create-client");
+            "/client-command-service/create-client",
+            "/systemdescriptor-query-service/check-system-status",
+            "/systemdescriptor-command-service/discover-system-descriptor");
 
     private static GatewayTestBackend backend;
 
@@ -111,6 +113,8 @@ class GatewayProductionRoutesTest
                 "agent-query-route",
                 "content-query-route",
                 "outbox-route",
+                "systemdescriptor-command-route",
+                "systemdescriptor-query-route",
                 "client-command-route",
                 "client-query-route"),
             routes.stream().map(Route::getId).collect(Collectors.toSet()));

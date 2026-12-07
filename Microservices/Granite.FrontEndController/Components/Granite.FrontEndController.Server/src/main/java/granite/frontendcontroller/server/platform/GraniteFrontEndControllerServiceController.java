@@ -5,6 +5,10 @@
 package granite.frontendcontroller.server.platform;
 
 import granite.frontendcontroller.service.requestreply.HandleFeedbackInputRequest;
+import granite.frontendcontroller.service.requestreply.GetSystemOutputReply;
+import granite.frontendcontroller.service.requestreply.GetSystemOutputRequest;
+import granite.frontendcontroller.service.requestreply.HandleSystemInputReply;
+import granite.frontendcontroller.service.requestreply.HandleSystemInputRequest;
 import granite.frontendcontroller.service.requestreply.HandleAgentInputRequest;
 import granite.frontendcontroller.service.requestreply.HandleAgentInputReply;
 import granite.frontendcontroller.service.requestreply.GetAgentOutputRequest;
@@ -231,6 +235,26 @@ class GraniteFrontEndControllerServiceController<S extends IGraniteFrontEndContr
     {
         getLogger().info("delegating getHomeOutput to implementation service");
         return getService().getHomeOutput(request);
+    }
+
+    @PostMapping(
+        value = "/get-system-output",
+        produces = MediaType.APPLICATION_JSON_VALUE)
+    public @ResponseBody CompletionStage<GetSystemOutputReply>
+    getSystemOutput(@RequestBody GetSystemOutputRequest request)
+    {
+        getLogger().info("delegating getSystemOutput to implementation service");
+        return getService().getSystemOutput(request);
+    }
+
+    @PostMapping(
+        value = "/handle-system-input",
+        produces = MediaType.APPLICATION_JSON_VALUE)
+    public @ResponseBody CompletionStage<HandleSystemInputReply>
+    handleSystemInput(@RequestBody HandleSystemInputRequest request)
+    {
+        getLogger().info("delegating handleSystemInput to implementation service");
+        return getService().handleSystemInput(request);
     }
 
     @PostMapping(

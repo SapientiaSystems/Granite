@@ -139,6 +139,7 @@ export const KEYS =
     current:  "Session.Current->SessionView",
     logout:   "Session.Current->Logout->LoginView",
     change:   "Session.Current->ChangePassword->ChangePasswordView",
+    subView:  "Session.Current->SelectSubView->SessionView",
 };
 
 export function scriptedFrontEnd(): FakeFrontEnd

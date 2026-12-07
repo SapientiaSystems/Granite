@@ -92,6 +92,8 @@ class GatewayProductionApplicationRoutesTest
                 "agent-query-route",
                 "content-query-route",
                 "outbox-route",
+                "systemdescriptor-command-route",
+                "systemdescriptor-query-route",
                 "client-command-route",
                 "client-query-route",
                 "promotion-query-route"),

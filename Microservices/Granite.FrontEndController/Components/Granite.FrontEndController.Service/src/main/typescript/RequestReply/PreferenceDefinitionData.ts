@@ -12,6 +12,8 @@ interface PreferenceDefinitionData
     type:           PreferenceType;
     defaultValue:   unknown;
     allowedValues:  Array<unknown>;
+    minimum?:       number | null;
+    maximum?:       number | null;
 }
 
 //////////////////////////////////////////////////////////////////////////////

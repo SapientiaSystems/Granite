@@ -127,6 +127,8 @@ class GatewayTestBackend
         registry.add("granite.agent-command-service.host",() -> base);
         registry.add("granite.content-command-service.host",() -> base);
         registry.add("granite.feedback-query-service.host",() -> base);
+        registry.add("granite.systemdescriptor-command-service.host",() -> base);
+        registry.add("granite.systemdescriptor-query-service.host",() -> base);
         registry.add("granite.survey-query-service.host",() -> base);
         registry.add("granite.agent-query-service.host",() -> base);
         registry.add("granite.content-query-service.host",() -> base);

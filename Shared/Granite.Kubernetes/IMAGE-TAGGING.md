@@ -31,17 +31,17 @@ Rules enforced everywhere:
 
 ## 2. Image names
 
-All images live in `ghcr.io/johnliebenau/granite/` (33 repositories):
+All images live in `ghcr.io/johnliebenau/granite/` (37 repositories):
 
 | Kind | Repository | Defined in |
 |---|---|---|
 | Java hosts (Jib) | `granite-<svc>-<host>` (e.g. `granite-user-commandhost`, `granite-gateway-servicehost`) | each host's `build.gradle` `jib.to.image` |
-| Test suites (Jib) | `granite-<svc>-testsuite` (9) | test suite `build.gradle` |
+| Test suites (Jib) | `granite-<svc>-testsuite` (10) | test suite `build.gradle` |
 | Web hosts (docker) | `granite-web-apphost`, `granite-web-clienthost` | `FrontEnds/Granite.Web/package.json` (`containerize-*`, `push-*`) |
 
 The managed list is `IMAGES` in `granite-image-tags.{ps1,sh}`.
 
-The overlays deploy the grouped hosts `granite-identity-{commandhost,queryhost}` (User, Session, Client) and `granite-help-{commandhost,queryhost}` (Feedback, Survey, Content, Agent). The 14 individual `granite-<svc>-{commandhost,queryhost}` images are still built and tagged for applications that extend services one at a time, but no Granite overlay deploys them; their Services (`granite-user-commandhost` and so on) remain and select the grouped pods, so in-cluster URLs, TLS SANs and Ingress paths are unchanged. `granite-system-deploy` deletes the 14 retired Deployments and HPAs after applying the overlay.
+The overlays deploy the grouped hosts `granite-identity-{commandhost,queryhost}` (User, Session, Client) `granite-help-{commandhost,queryhost}` (Feedback, Survey, Content, Agent) and `granite-system-servicehost` (SystemDescriptor command and query in one pod). The 16 individual `granite-<svc>-{commandhost,queryhost}` images are still built and tagged for applications that extend services one at a time, but no Granite overlay deploys them; their Services (`granite-user-commandhost` and so on) remain and select the grouped pods, so in-cluster URLs, TLS SANs and Ingress paths are unchanged. `granite-system-deploy` deletes the 16 retired Deployments and HPAs after applying the overlay.
 
 Third-party images are the exception: `ghcr.io/navikt/mock-oauth2-server:6.1.3` (`oauth2-mock/`) and `edoburu/pgbouncer:v1.26.1-p0` (`pgbouncer/<env>`), and the CloudNativePG images: the operator `ghcr.io/cloudnative-pg/cloudnative-pg:1.30.2` (pinned by `CNPG_VERSION` in `granite-system-deploy`), PostgreSQL `ghcr.io/cloudnative-pg/postgresql:17.11` (`database/base`), the Pooler's PgBouncer image chosen by the operator, the Barman Cloud plugin `ghcr.io/cloudnative-pg/plugin-barman-cloud:v0.16.0` and its sidecar `plugin-barman-cloud-sidecar:v0.16.0` (pinned by `BARMAN_PLUGIN_VERSION`), the local backup store `chrislusf/seaweedfs:4.56` (`database/local`), and the monitoring stack installed locally by Helm (kube-prometheus-stack `94.5.0`, pinned by `PROMETHEUS_STACK_VERSION`, and the CloudNativePG Grafana dashboard chart `cluster-0.0.5`). Each keeps its own pinned tag in its own kustomization, outside `base/` and the overlays, so neither the `IMAGE_TAG` replacement (§5.3) nor the deploy scripts' `newTag` step (§5.2) touches it; they are not in `IMAGES`, are never built, promoted or deleted by these scripts, and change only by editing the pinned tag. PgBouncer is labelled `system: granite-infra` (not `system=granite`), so the restart and wait loops skip it; `granite-system-deploy` applies, restarts and waits for it before the Granite hosts.
 

@@ -9,6 +9,7 @@ import { AppShell, Burger, Group, Text } from "@mantine/core";
 import type { IMenuTab }     from "./IMenuTab";
 import { UserMenu }          from "granite.web.authentication/Login";
 import { hasAuthority, useAuthentication } from "granite.web.authentication/Authentication";
+import { PodLogProvider }    from "granite.web.systemdescriptor/PodLog";
 
 const menuTabs: Array<IMenuTab> =
 [
@@ -76,7 +77,9 @@ export function MenuBar(): ReactElement
             </AppShell.Navbar>
 
             <AppShell.Main>
-                <Outlet />
+                <PodLogProvider>
+                    <Outlet />
+                </PodLogProvider>
             </AppShell.Main>
         </AppShell>
     );

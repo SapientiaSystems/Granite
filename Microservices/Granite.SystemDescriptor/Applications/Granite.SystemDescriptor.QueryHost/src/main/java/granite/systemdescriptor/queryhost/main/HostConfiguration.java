@@ -1,0 +1,15 @@
+//////////////////////////////////////////////////////////////////////////////
+// HostConfiguration.java
+//////////////////////////////////////////////////////////////////////////////
+
+package granite.systemdescriptor.queryhost.main;
+
+import granite.systemdescriptor.server.configuration.GraniteSystemDescriptorQueryHostConfiguration;
+import org.springframework.context.annotation.Configuration;
+
+@Configuration
+public
+class HostConfiguration
+    extends GraniteSystemDescriptorQueryHostConfiguration {}
+
+//////////////////////////////////////////////////////////////////////////////

@@ -1,0 +1,15 @@
+//////////////////////////////////////////////////////////////////////////////
+// Granite.FrontEndController.Service
+//////////////////////////////////////////////////////////////////////////////
+
+import type { HandleInputReply } from "strata.frontendcontroller.service/RequestReply";
+import type { SystemInput } from "./SystemInput";
+import type { SystemOutput } from "./SystemOutput";
+
+export
+interface HandleSystemInputReply
+    extends HandleInputReply<SystemInput,SystemOutput>
+{
+}
+
+//////////////////////////////////////////////////////////////////////////////

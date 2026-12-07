@@ -1,0 +1,18 @@
+//////////////////////////////////////////////////////////////////////////////
+// Granite.FrontEndController.Service
+//////////////////////////////////////////////////////////////////////////////
+
+import type { FrontEndInput } from "strata.frontendcontroller.service/RequestReply";
+
+export
+interface SystemInput
+    extends FrontEndInput
+{
+    pod?:       string | null;
+    container?: string | null;
+    previous?:  boolean;
+    sinceTime?: string | null;
+    tailLines?: number | null;
+}
+
+//////////////////////////////////////////////////////////////////////////////

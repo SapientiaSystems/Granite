@@ -16,6 +16,8 @@ export {LogoutAllForUserRequest} from "./LogoutAllForUserRequest";
 export {LogoutAllForUserReply} from "./LogoutAllForUserReply";
 export {ChangePasswordRequest} from "./ChangePasswordRequest";
 export {ChangePasswordReply} from "./ChangePasswordReply";
+export {MergeSessionValuesRequest} from "./MergeSessionValuesRequest";
+export {MergeSessionValuesReply} from "./MergeSessionValuesReply";
 export {CloseSessionsRequest} from "./CloseSessionsRequest";
 export {CloseSessionsReply} from "./CloseSessionsReply";
 export {RefreshRequest} from "./RefreshRequest";
