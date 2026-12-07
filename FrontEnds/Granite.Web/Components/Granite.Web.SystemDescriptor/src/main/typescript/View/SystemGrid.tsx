@@ -9,7 +9,8 @@ import { AgGridReact }                            from "ag-grid-react";
 import type { CustomCellRendererProps }           from "ag-grid-react";
 import { AllCommunityModule, ModuleRegistry,
          themeQuartz }                            from "ag-grid-community";
-import type { ColDef, RowClassParams }            from "ag-grid-community";
+import type { ColDef, RowClassParams,
+              SelectionChangedEvent }             from "ag-grid-community";
 import { defaultExpanded, stateColor, stateLabel,
          toggle, visibleRows }                    from "./SystemRows";
 import type { ISystemRow }                        from "./SystemRows";
@@ -23,8 +24,9 @@ const gridStyles: string = ".system-group-row { font-weight: 700; background: va
 
 export interface ISystemGridProps
 {
-    readonly rows:     Array<ISystemRow>;
-    readonly loading?: boolean;
+    readonly rows:                  Array<ISystemRow>;
+    readonly loading?:              boolean;
+    readonly onSelectedRowChange?:  (row: ISystemRow | null) => void;
 }
 
 interface IGridContext
@@ -138,6 +140,9 @@ export function SystemGrid(props: ISystemGridProps): ReactElement
                     defaultColDef={{ sortable: false, resizable: true }}
                     context={context}
                     getRowId={(params) => params.data.rowKey}
+                    rowSelection={{ mode: "singleRow", checkboxes: false, enableClickSelection: true }}
+                    onSelectionChanged={(event: SelectionChangedEvent<ISystemRow>) =>
+                        props.onSelectedRowChange?.(event.api.getSelectedRows()[0] ?? null)}
                     rowClassRules={{
                         "system-group-row": (params: RowClassParams<ISystemRow>) => params.data?.kind === "group",
                         "system-child-row": (params: RowClassParams<ISystemRow>) => (params.data?.level ?? 0) === 2,

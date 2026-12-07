@@ -13,8 +13,10 @@ import { GetOutputRequestBuilder,
 import type { GetSystemOutputReply, HandleSystemInputReply,
               SystemInput, SystemOutput }               from "granite.frontendcontroller.service/RequestReply";
 import { useAuthentication }                            from "granite.web.authentication/Authentication";
-import { SystemGrid, buildSystemRows, stateColor,
+import { SystemGrid, buildSystemRows, isPodRow, stateColor,
          stateLabel, stateOf }                          from "../View";
+import type { ISystemRow }                              from "../View";
+import { PodLogWindow, logHistoryOf }                   from "../Log";
 
 const SOURCE:          string = "Home.System";
 const DESTINATION:     string = "SystemView";
@@ -28,11 +30,22 @@ const svgProps = { xmlns: "http://www.w3.org/2000/svg", width: 20, height: 20, v
 const refreshIcon:    ReactElement = (<><polyline points="23 4 23 10 17 10" /><polyline points="1 20 1 14 7 14" />
                                         <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" /></>);
 const rediscoverIcon: ReactElement = (<><circle cx="11" cy="11" r="7" /><line x1="21" y1="21" x2="16.65" y2="16.65" /></>);
+const tailIcon:       ReactElement = (<><rect x="3" y="4" width="18" height="16" rx="2" /><line x1="7" y1="9" x2="17" y2="9" />
+                                        <line x1="7" y1="13" x2="17" y2="13" /><line x1="7" y1="17" x2="13" y2="17" /></>);
+
+interface ILogWindow
+{
+    readonly pod:    string;
+    readonly owner:  string;
+    readonly z:      number;
+    readonly offset: number;
+}
 
 export interface ISystemViewProps
 {
     readonly service?:        string;
     readonly refreshSeconds?: number;
+    readonly logHistory?:     number;
     readonly className?:      string;
     readonly style?:          CSSProperties;
 }
@@ -76,6 +89,11 @@ export function SystemView(props: ISystemViewProps): ReactElement
     const [reload, setReload]             = useState<number>(0);
     const signedIn: boolean               = state.status === "authenticated" || state.status === "reauthenticating";
     const first                           = useRef<boolean>(true);
+    const [selected, setSelected]         = useState<ISystemRow | null>(null);
+    const [windows, setWindows]           = useState<Array<ILogWindow>>([]);
+    const nextZ                           = useRef<number>(300);
+    const nextOffset                      = useRef<number>(0);
+    const logHistory: number              = logHistoryOf(props.logHistory);
 
     const createClient = (): IGraniteFrontEndControllerServiceClient =>
         createFrontEndClient((url,fetchFunction) => new GraniteFrontEndControllerServiceClient(url,fetchFunction),service);
@@ -175,6 +193,35 @@ export function SystemView(props: ISystemViewProps): ReactElement
             });
     };
 
+    const focusWindow = (pod: string): void =>
+    {
+        const z: number = ++nextZ.current;
+
+        setWindows(list => list.map(w => w.pod === pod ? { ...w, z: z } : w));
+    };
+
+    const tailPodLog = (): void =>
+    {
+        if (!isPodRow(selected))
+        {
+            return;
+        }
+
+        const pod:   string = selected!.pod!;
+        const owner: string = selected!.owner ?? "";
+
+        if (windows.some(w => w.pod === pod))
+        {
+            focusWindow(pod);
+            return;
+        }
+
+        const offset: number = nextOffset.current;
+
+        nextOffset.current = (offset + 1) % 6;
+        setWindows(list => [...list,{ pod: pod, owner: owner, z: ++nextZ.current, offset: offset }]);
+    };
+
     const rows       = useMemo(() => buildSystemRows(output?.descriptor,output?.status), [output]);
     const status     = output?.status;
     const descriptor = output?.descriptor;
@@ -203,6 +250,9 @@ export function SystemView(props: ISystemViewProps): ReactElement
                     {toolbarButton("Refresh System Status","Refresh",refreshIcon,() => setReload(previous => previous + 1),loading || busy || !signedIn)}
                     {output?.canRediscover === true &&
                         toolbarButton("Rediscover the system and store a new snapshot","Rediscover",rediscoverIcon,rediscover,busy || !signedIn)}
+                    {output?.canTailPodLogs === true &&
+                        toolbarButton(isPodRow(selected) ? "Tail the log of " + selected!.pod : "Select a pod row to tail its log",
+                                      "Tail Pod Log",tailIcon,tailPodLog,!isPodRow(selected) || !signedIn)}
                 </Group>
             </Group>
             {messages.length > 0 && (
@@ -223,8 +273,13 @@ export function SystemView(props: ISystemViewProps): ReactElement
                 <Text size="sm">Log in to see the system.</Text>
             )}
             <div style={{ flex: 1, minHeight: 360, display: "flex", flexDirection: "column" }}>
-                <SystemGrid rows={output == null ? [] : rows} loading={loading || busy} />
+                <SystemGrid rows={output == null ? [] : rows} loading={loading || busy} onSelectedRowChange={setSelected} />
             </div>
+            {windows.map(w => (
+                <PodLogWindow key={w.pod} service={service} pod={w.pod} owner={w.owner} logHistory={logHistory}
+                              zIndex={w.z} offset={w.offset} onFocus={() => focusWindow(w.pod)}
+                              onClose={() => setWindows(list => list.filter(o => o.pod !== w.pod))} />
+            ))}
         </Stack>
     );
 }

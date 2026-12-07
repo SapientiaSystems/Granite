@@ -3,7 +3,7 @@
 //////////////////////////////////////////////////////////////////////////////
 
 import { describe, expect, it }  from "vitest";
-import { buildSystemRows, connectionsLabel, defaultExpanded, formatLag, formatStarted, groupState,
+import { buildSystemRows, connectionsLabel, defaultExpanded, formatLag, formatStarted, groupState, isPodRow,
          serviceLabel, stateColor, stateLabel, toggle, upCount, visibleRows,
          GROUP_DATABASES, GROUP_FRONTENDS, GROUP_SERVICES } from "granite.web.systemdescriptor/View";
 import type { SystemDescriptorData, SystemStatusData } from "granite.systemdescriptor.service/RequestReply";
@@ -35,6 +35,19 @@ const status: SystemStatusData =
 
 describe("SystemRows", () =>
 {
+    it("marks pod and instance rows with their pod and owner", () =>
+    {
+        const rows     = buildSystemRows(descriptor,status,NOW);
+        const pod      = rows.find(r => r.name === "help-a")!;
+        const instance = rows.find(r => r.name === "granite-db-2")!;
+
+        expect([pod.pod,pod.owner,isPodRow(pod)]).toEqual(["help-a","granite-help-queryhost",true]);
+        expect([instance.pod,instance.owner,isPodRow(instance)]).toEqual(["granite-db-2","granite-db",true]);
+        expect(isPodRow(rows.find(r => r.rowKey === "service:granite-help-queryhost"))).toBe(false);
+        expect(isPodRow(rows.find(r => r.kind === "connections"))).toBe(false);
+        expect(isPodRow(null)).toBe(false);
+    });
+
     it("builds a group per kind with its elements and their children", () =>
     {
         const rows = buildSystemRows(descriptor,status,NOW);

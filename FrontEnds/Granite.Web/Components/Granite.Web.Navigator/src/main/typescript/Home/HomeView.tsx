@@ -8,6 +8,7 @@ import { ActionIcon, Group, Stack, Tabs, Text,
 import { useDisclosure }                  from "@mantine/hooks";
 import { useSearchParams }                from "react-router-dom";
 import { SystemView }                     from "granite.web.systemdescriptor/System";
+import { usePreference }                  from "granite.web.account/Preference";
 import { MetricsView }                    from "./MetricsView";
 import { homeSections, homeViewOf, HOME_VIEW_PARAMETER } from "./HomeSections";
 import type { HomeViewName }              from "./HomeSections";
@@ -23,6 +24,7 @@ export function HomeView(props: IHomeViewProps): ReactElement
     const [opened, { toggle }]        = useDisclosure(true);
     const isDark: boolean             = useComputedColorScheme("light") === "dark";
     const selected: HomeViewName      = homeViewOf(parameters.get(HOME_VIEW_PARAMETER));
+    const [logHistory]                = usePreference<number>("granite.systemLogHistory");
 
     const sidebarBg: string = isDark ? "#3a3a3a" : "#e8e8e8";
     const viewBg:    string = isDark ? "#3e3e3e" : "#ffffff";
@@ -83,7 +85,7 @@ export function HomeView(props: IHomeViewProps): ReactElement
                 </nav>
 
                 {selected === "metrics" && <MetricsView service={props.service} style={{ background: viewBg }} />}
-                {selected === "system" && <SystemView service={props.service} style={{ background: viewBg }} />}
+                {selected === "system" && <SystemView service={props.service} logHistory={logHistory} style={{ background: viewBg }} />}
             </Group>
         </Stack>
     );

@@ -25,6 +25,8 @@ export interface ISystemRow
     state:        ElementState;
     summary:      string;
     hasChildren:  boolean;
+    pod?:         string;
+    owner?:       string;
 }
 
 export const GROUP_FRONTENDS: string = "group:frontends";
@@ -136,7 +138,12 @@ export function groupState(states: Array<ElementState>): ElementState
     return states.every(s => s === "DOWN") ? "DOWN" : "DEGRADED";
 }
 
-function podRows(parentKey: string, pods: Array<PodStatusData> | undefined, now: Date): Array<ISystemRow>
+export function isPodRow(row: ISystemRow | null | undefined): boolean
+{
+    return row != null && (row.kind === "pod" || row.kind === "instance") && row.pod != null && row.pod !== "";
+}
+
+function podRows(parentKey: string, owner: string, pods: Array<PodStatusData> | undefined, now: Date): Array<ISystemRow>
 {
     return (pods ?? []).map((pod): ISystemRow => ({
         rowKey:      parentKey + "/pod:" + pod.name,
@@ -154,6 +161,8 @@ function podRows(parentKey: string, pods: Array<PodStatusData> | undefined, now:
         state:       stateOf(pod.readiness),
         summary:     pod.ready ? "Ready" : "Not ready",
         hasChildren: false,
+        pod:         pod.name ?? "",
+        owner:       owner,
     }));
 }
 
@@ -162,7 +171,7 @@ function workloadRow(kind: "frontend" | "service", parentKey: string, name: stri
                      min: number, max: number, now: Date): Array<ISystemRow>
 {
     const rowKey: string            = kind + ":" + name;
-    const pods:   Array<ISystemRow> = podRows(rowKey,status?.pods,now);
+    const pods:   Array<ISystemRow> = podRows(rowKey,name,status?.pods,now);
 
     return [
         {
@@ -238,6 +247,8 @@ function databaseRows(databases: Array<DatabaseDescriptorData>, statuses: Array<
                 state:       i.ready ? "UP" : "DOWN",
                 summary:     i.ready ? "Ready" : "Not ready",
                 hasChildren: false,
+                pod:         i.pod ?? "",
+                owner:       d.name ?? "",
             })),
             ...(status?.connectionCounts ?? []).map((c,index): ISystemRow => ({
                 rowKey:      rowKey + "/connections:" + index,
