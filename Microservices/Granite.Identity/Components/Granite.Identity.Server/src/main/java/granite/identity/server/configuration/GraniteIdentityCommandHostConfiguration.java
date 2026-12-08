@@ -54,7 +54,6 @@ import granite.user.server.platform.AuthorityRenamer;
 import granite.user.server.platform.OutboxEventUserEventSender;
 import granite.user.server.platform.UserBootstrapper;
 import granite.user.service.event.IUserEventSender;
-import jakarta.persistence.EntityManagerFactory;
 import jakarta.ws.rs.client.ClientBuilder;
 import org.apache.logging.log4j.LogManager;
 import org.springframework.beans.factory.InitializingBean;
@@ -223,14 +222,6 @@ class GraniteIdentityCommandHostConfiguration
     clientEventSender(IOutboxEventRepository repository)
     {
         return new OutboxEventClientEventSender(repository);
-    }
-
-    @Bean
-    @SingletonScoped
-    public InitializingBean
-    schemaInitializer(EntityManagerFactory factory)
-    {
-        return new GraniteSessionDefaults().schemaInitializer(factory);
     }
 
     @Override

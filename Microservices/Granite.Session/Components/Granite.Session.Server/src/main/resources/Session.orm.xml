@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<entity-mappings>
-    xmlns="http://java.sun.com/xml/ns/persistence/orm"
+<entity-mappings
+    xmlns="https://jakarta.ee/xml/ns/persistence/orm"
     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-    version="1.0"
-    xsi:schemaLocation="http://java.sun.com/xml/ns/persistence/orm http://java.sun.com/xml/ns/persistence/orm_1_0.xsd">
+    version="3.1"
+    xsi:schemaLocation="https://jakarta.ee/xml/ns/persistence/orm https://jakarta.ee/xml/ns/persistence/orm/orm_3_1.xsd">
     <description>Session object relational entity mappings</description>
 
     <entity class="granite.session.server.domain.Session" access="PROPERTY">
@@ -13,6 +13,11 @@
                 <column-name>deviceId</column-name>
                 <column-name>activeMarker</column-name>
             </unique-constraint>
+            <index name="ix_session_user_id" column-list="userId"/>
+            <index name="ix_session_user_id_device_id" column-list="userId,deviceId"/>
+            <index name="ix_session_previous_refresh_token_hash" column-list="previousRefreshTokenHash"/>
+            <index name="ix_session_device_id" column-list="deviceId"/>
+            <index name="ix_session_expires" column-list="expires"/>
         </table>
         <inheritance strategy="SINGLE_TABLE"/>
         <attributes>
@@ -96,7 +101,9 @@
     </entity>
 
     <entity class="granite.session.server.domain.OktaLoginTransaction" access="PROPERTY">
-        <table name="OktaLoginTransaction"/>
+        <table name="OktaLoginTransaction">
+            <index name="ix_oktalogintransaction_expires" column-list="expires"/>
+        </table>
         <attributes>
             <id name="primaryId">
                 <column name="oktaLoginTransactionId"/>
@@ -139,7 +146,10 @@
     </entity>
 
     <entity class="granite.session.server.domain.PendingLogin" access="PROPERTY">
-        <table name="PendingLogin"/>
+        <table name="PendingLogin">
+            <index name="ix_pendinglogin_userid" column-list="userId"/>
+            <index name="ix_pendinglogin_expires" column-list="expires"/>
+        </table>
         <attributes>
             <id name="primaryId">
                 <column name="pendingLoginId"/>

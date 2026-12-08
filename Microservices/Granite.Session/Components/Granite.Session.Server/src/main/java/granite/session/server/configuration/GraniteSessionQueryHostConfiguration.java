@@ -7,7 +7,6 @@ package granite.session.server.configuration;
 import granite.foundation.core.configuration.GraniteIndividualQueryHostConfiguration;
 import granite.foundation.core.security.ApplicationRolesManager;
 import granite.foundation.core.security.GraniteApplicationRolesManagerSupplier;
-import jakarta.persistence.EntityManagerFactory;
 import org.apache.logging.log4j.LogManager;
 import org.springframework.beans.factory.InitializingBean;
 import org.springframework.context.annotation.Bean;
@@ -44,14 +43,6 @@ class GraniteSessionQueryHostConfiguration
                         "application role catalog: {} (default {})",
                         roles.getRoleNames(),
                         roles.getDefaultRole());
-    }
-
-    @Bean
-    @SingletonScoped
-    public InitializingBean
-    schemaInitializer(EntityManagerFactory factory)
-    {
-        return new GraniteSessionDefaults().schemaInitializer(factory);
     }
 
     @Override

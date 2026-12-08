@@ -38,8 +38,6 @@ import granite.session.server.platform.JwtKeyLoader;
 import granite.session.server.platform.OktaKeyLoader;
 import granite.session.server.platform.ServiceTokenClientRequestFilter;
 import granite.session.server.platform.SessionPurgeJob;
-import granite.session.server.platform.SessionSchemaInitializer;
-import jakarta.persistence.EntityManagerFactory;
 import jakarta.ws.rs.client.ClientBuilder;
 import org.apache.logging.log4j.LogManager;
 import org.springframework.beans.factory.InitializingBean;
@@ -50,9 +48,7 @@ import org.springframework.boot.ssl.SslBundles;
 import org.springframework.core.ResolvableType;
 import org.springframework.core.env.Environment;
 import org.springframework.core.env.Profiles;
-import org.springframework.core.io.ClassPathResource;
 import org.springframework.core.io.ResourceLoader;
-import org.springframework.orm.jpa.EntityManagerFactoryInfo;
 import strata.server.spring.unitofwork.ISpringUnitOfWorkManager;
 
 import java.security.KeyPair;
@@ -69,15 +65,6 @@ import java.util.function.Function;
 public
 class GraniteSessionDefaults
 {
-    public InitializingBean
-    schemaInitializer(EntityManagerFactory factory)
-    {
-        return
-            new SessionSchemaInitializer(
-                ((EntityManagerFactoryInfo)factory).getDataSource(),
-                new ClassPathResource("schema.sql"));
-    }
-
     public InitializingBean
     twoFactorStartupLog(TwoFactorSettings settings)
     {
