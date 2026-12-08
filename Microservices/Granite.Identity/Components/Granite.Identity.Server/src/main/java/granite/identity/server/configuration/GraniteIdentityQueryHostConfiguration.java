@@ -18,7 +18,6 @@ import granite.user.server.application.LoginLockoutPolicy;
 import granite.user.server.application.PasswordPolicy;
 import granite.user.server.configuration.GraniteUserDefaults;
 import granite.user.server.configuration.GraniteUserQueryModule;
-import jakarta.persistence.EntityManagerFactory;
 import org.apache.logging.log4j.LogManager;
 import org.springframework.beans.factory.InitializingBean;
 import org.springframework.context.annotation.Bean;
@@ -113,14 +112,6 @@ class GraniteIdentityQueryHostConfiguration
     clientCallerSubject()
     {
         return new JwtCallerSubject();
-    }
-
-    @Bean
-    @SingletonScoped
-    public InitializingBean
-    schemaInitializer(EntityManagerFactory factory)
-    {
-        return new GraniteSessionDefaults().schemaInitializer(factory);
     }
 
     @Override

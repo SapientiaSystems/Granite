@@ -4,12 +4,7 @@
 
 package granite.session.server.domain;
 
-import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityManagerFactory;
-import org.springframework.beans.factory.InitializingBean;
-import java.io.InputStream;
-import java.nio.charset.StandardCharsets;
-import java.sql.Statement;
 import org.springframework.beans.factory.config.BeanFactoryPostProcessor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -63,47 +58,6 @@ class TestConfiguration
         return
             new LocalContainerEntityManagerFactoryBeanProvider(configuration)
                 .get();
-    }
-
-    @Bean
-    @SingletonScoped
-    public InitializingBean
-    schemaInitializer(EntityManagerFactory factory)
-    {
-        return
-            () ->
-            {
-                String script;
-
-                try (InputStream in = getClass().getResourceAsStream("/schema.sql"))
-                {
-                    script = new String(in.readAllBytes(),StandardCharsets.UTF_8);
-                }
-
-                EntityManager em = factory.createEntityManager();
-
-                try
-                {
-                    em.unwrap(org.hibernate.Session.class).doWork(
-                        connection ->
-                        {
-                            for (String sql : script.split(";"))
-                            {
-                                if (!sql.isBlank())
-                                {
-                                    try (Statement statement = connection.createStatement())
-                                    {
-                                        statement.execute(sql.trim());
-                                    }
-                                }
-                            }
-                        });
-                }
-                finally
-                {
-                    em.close();
-                }
-            };
     }
 
     @Bean

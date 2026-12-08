@@ -37,7 +37,6 @@ import granite.user.client.requestreply.IUserCommandServiceClient;
 import granite.user.client.requestreply.IUserQueryServiceClient;
 import granite.user.client.requestreply.UserCommandServiceClient;
 import granite.user.client.requestreply.UserQueryServiceClient;
-import jakarta.persistence.EntityManagerFactory;
 import jakarta.ws.rs.client.ClientBuilder;
 import org.apache.logging.log4j.LogManager;
 import org.springframework.beans.factory.InitializingBean;
@@ -91,14 +90,6 @@ class GraniteSessionCommandHostConfiguration
                         "application role catalog: {} (default {})",
                         roles.getRoleNames(),
                         roles.getDefaultRole());
-    }
-
-    @Bean
-    @SingletonScoped
-    public InitializingBean
-    schemaInitializer(EntityManagerFactory factory)
-    {
-        return new GraniteSessionDefaults().schemaInitializer(factory);
     }
 
     @Override
