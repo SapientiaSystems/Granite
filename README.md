@@ -3,7 +3,7 @@
 [![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](https://opensource.org/licenses/Apache-2.0)
 [![Build Status](https://img.shields.io/badge/build-passing-brightgreen.svg)]()
 [![Release](https://img.shields.io/badge/release-1.1.0-blue.svg)](https://github.com/SapientiaSystems/Granite/releases/tag/v1.1.0)
-[![Snapshot](https://img.shields.io/badge/snapshot-1.2.0--SNAPSHOT-orange.svg)]()
+[![Snapshot](https://img.shields.io/badge/snapshot-2.0.0--SNAPSHOT-orange.svg)]()
 
 Granite is a reusable, multi-service Spring Boot backend with a React web front end, built on the Strata Framework Set. It provides the parts every business application needs: users, sessions with password and Okta login, a role catalog, preferences, API clients, help content, feedback, surveys and a virtual assistant, all behind one Gateway that performs authentication and authorization. Applications (for example Poplar) reuse Granite by extending each service's entry configuration and overriding its seams, and by composing their own web app from Granite's published React components.
 
@@ -133,7 +133,7 @@ The production overlay publishes only the FEC paths, `/gateway-service`, the tok
 
 ## Installation
 
-The current release is **1.1.0**, built against Strata.Foundation, Strata.Client, Strata.Server and Strata.FrontEndController **1.0.0** and Strata.Outbox **1.1.0**. To try the latest development build, use `1.2.0-SNAPSHOT` instead (see [Versioning](#versioning)).
+The current release is **1.1.0**, built against Strata.Foundation, Strata.Client, Strata.Server and Strata.FrontEndController **1.0.0** and Strata.Outbox **1.1.0**. To try the latest development build, use `2.0.0-SNAPSHOT` instead (see [Versioning](#versioning)).
 
 ### Gradle
 
@@ -168,8 +168,8 @@ The TypeScript packages are published to npmjs.org. Install them by dist-tag:
 # Current release (1.1.0)
 npm install granite.web.authentication@release-1.1.0 granite.web.account@release-1.1.0 granite.web.systemdescriptor@release-1.1.0
 
-# Latest development snapshot (1.2.0)
-npm install granite.web.authentication@snapshot-1.2.0 granite.web.account@snapshot-1.2.0
+# Latest development snapshot (2.0.0)
+npm install granite.web.authentication@snapshot-2.0.0 granite.web.account@snapshot-2.0.0
 
 # or, with yarn
 yarn add granite.web.authentication@release-1.1.0 granite.web.user@release-1.1.0 granite.web.client@release-1.1.0
@@ -220,7 +220,7 @@ repositories {
 
 | | Development snapshot | Release |
 |---|---|---|
-| Maven jars | `X.Y.0-SNAPSHOT` (e.g. `1.2.0-SNAPSHOT`) | `X.Y.0` (e.g. `1.1.0`) |
+| Maven jars | `X.Y.0-SNAPSHOT` (e.g. `2.0.0-SNAPSHOT`) | `X.Y.0` (e.g. `1.1.0`) |
 | npm packages | `X.Y.0-snapshot.<timestamp>`, dist-tag `snapshot-X.Y.0` | `X.Y.0-release.<timestamp>`, dist-tags `release-X.Y.0` and `latest` |
 | Docker images | `<version>-<yyyyMMddHHmmss>-local` (developer) or `-dev` (pipeline) | promoted by retag to `-test` and `-prod` (same digest) |
 

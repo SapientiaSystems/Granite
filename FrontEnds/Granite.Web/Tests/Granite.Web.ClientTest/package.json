@@ -14,9 +14,9 @@
     "dependencies": {
         "@mantine/core": "^7.17.0",
         "@mantine/hooks": "^7.17.0",
-        "granite.client.service": "snapshot-1.2.0",
-        "granite.frontendcontroller.service": "snapshot-1.2.0",
-        "granite.web.client": "snapshot-1.2.0",
+        "granite.client.service": "snapshot-2.0.0",
+        "granite.frontendcontroller.service": "snapshot-2.0.0",
+        "granite.web.client": "snapshot-2.0.0",
         "jsdom": "^25.0.1",
         "react": "^19.0.0",
         "react-dom": "^19.0.0",

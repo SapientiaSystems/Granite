@@ -1,9 +1,9 @@
 {
   "name": "granite.client.service",
-  "version": "1.0.0-snapshot.1794725179528",
+  "version": "2.0.0-snapshot.1796840053621",
   "license": "Apache-2.0",
   "scripts": {
-    "increment-snapshot": "npm-prerelease-timestamp -v 1.2.0",
+    "increment-snapshot": "npm-prerelease-timestamp -v 2.0.0",
     "increment-major": "npm version major",
     "increment-minor": "npm version minor",
     "increment-patch": "npm version patch"

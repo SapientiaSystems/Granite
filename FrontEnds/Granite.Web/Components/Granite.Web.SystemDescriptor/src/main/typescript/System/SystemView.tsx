@@ -22,7 +22,7 @@ import type { IPodLogSettings, PodLogSettingsInput }    from "../PodLog";
 
 const SOURCE:          string = "Home.System";
 const DESTINATION:     string = "SystemView";
-const SERVICE:         string = "frontendcontroller-user-service";
+const SERVICE:         string = "frontendcontroller-admin-service";
 const REFRESH_SECONDS: number = 15;
 
 const svgProps = { xmlns: "http://www.w3.org/2000/svg", width: 20, height: 20, viewBox: "0 0 24 24",

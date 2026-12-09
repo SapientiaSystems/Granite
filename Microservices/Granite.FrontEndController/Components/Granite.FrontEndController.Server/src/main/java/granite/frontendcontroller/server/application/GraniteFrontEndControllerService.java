@@ -158,6 +158,8 @@ class GraniteFrontEndControllerService
     extends    FrontEndControllerService
     implements IGraniteFrontEndControllerService
 {
+    public static final String HOME_VIEW_KEY = "Home.Current->HomeView";
+
     private final GraniteFrontEndControllerContext                                 context;
     private final Map<String,IInputAction<UsersInput,UsersOutput>>                 usersInputActions;
     private final Map<String,IOutputAction<GetUsersOutputRequest,UsersOutput>>     usersOutputActions;
@@ -175,7 +177,6 @@ class GraniteFrontEndControllerService
     private final Map<String,IOutputAction<GetSurveyReviewOutputRequest,SurveyReviewOutput>> surveyReviewOutputActions;
     private final Map<String,IInputAction<SessionsInput,SessionsOutput>>           sessionsInputActions;
     private final Map<String,IOutputAction<GetSessionsOutputRequest,SessionsOutput>> sessionsOutputActions;
-    private final Map<String,IOutputAction<GetHomeOutputRequest,HomeOutput>>         homeOutputActions;
     private final Map<String,IInputAction<SystemInput,SystemOutput>>                 systemInputActions;
     private final Map<String,IOutputAction<GetSystemOutputRequest,SystemOutput>>     systemOutputActions;
     private final Map<String,IInputAction<SessionInput,SessionOutput>>             sessionInputActions;
@@ -255,18 +256,6 @@ class GraniteFrontEndControllerService
         surveyReviewOutputActions =
             Map.of(
                 "Survey.All->SurveyReviewView",new InitializeSurveyReviewView(surveyReviewLoader,requestContext));
-
-        HomeMetricsLoader homeLoader =
-            new HomeMetricsLoader(
-                context.getHelpServiceClients(),
-                context.getClientServiceClients(),
-                userQueryClient,
-                sessionQueryClient,
-                new HomeMetricsCalculator(context.getApplicationRoles(),Clock.systemDefaultZone()));
-
-        homeOutputActions =
-            Map.of(
-                "Home.Current->HomeView",new InitializeHomeView(homeLoader,requestContext));
 
         SystemLoader systemLoader = new SystemLoader(context.getHelpServiceClients(),Clock.systemDefaultZone());
 
@@ -429,6 +418,9 @@ class GraniteFrontEndControllerService
     public CompletionStage<GetHomeOutputReply>
     getHomeOutput(GetHomeOutputRequest request)
     {
+        Map<String,IOutputAction<GetHomeOutputRequest,HomeOutput>> homeOutputActions =
+            Map.of(HOME_VIEW_KEY,createHomeView());
+
         return getOutput(request,context -> dispatchOutput(homeOutputActions,context),GetHomeOutputReply::new);
     }
 
@@ -518,6 +510,20 @@ class GraniteFrontEndControllerService
 
     protected GraniteFrontEndControllerContext
     getContext() { return context; }
+
+    protected IOutputAction<GetHomeOutputRequest,HomeOutput>
+    createHomeView()
+    {
+        return
+            new InitializeHomeView(
+                new HomeMetricsLoader(
+                    context.getHelpServiceClients(),
+                    context.getClientServiceClients(),
+                    context.getUserQueryClient(),
+                    context.getSessionQueryClient(),
+                    new HomeMetricsCalculator(context.getApplicationRoles(),Clock.systemDefaultZone())),
+                context.getSessionRequestContext());
+    }
 
     protected <I extends FrontEndInput,O extends FrontEndOutput> CompletionStage<HandleInputContext<I,O>>
     dispatchInput(Map<String,IInputAction<I,O>> actions,HandleInputContext<I,O> context)

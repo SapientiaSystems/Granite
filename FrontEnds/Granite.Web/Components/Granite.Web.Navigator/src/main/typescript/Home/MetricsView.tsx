@@ -18,7 +18,7 @@ import type { ISegment }                               from "./HomeDashboard";
 
 const SOURCE:      string = "Home.Current";
 const DESTINATION: string = "HomeView";
-const SERVICE:     string = "frontendcontroller-user-service";
+const SERVICE:     string = "frontendcontroller-admin-service";
 
 const DARK:  string = "var(--mantine-color-blue-9)";
 const MID:   string = "var(--mantine-color-blue-5)";

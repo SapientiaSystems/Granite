@@ -25,7 +25,7 @@ ModuleRegistry.registerModules([AllCommunityModule]);
 
 const SOURCE:      string = "Survey.All";
 const DESTINATION: string = "SurveyReviewView";
-const SERVICE:     string = "frontendcontroller-user-service";
+const SERVICE:     string = "frontendcontroller-admin-service";
 
 const gridTheme = themeQuartz.withParams({ columnBorder: true, headerBackgroundColor: "#e8e8e8", selectedRowBackgroundColor: "#3264C8" });
 

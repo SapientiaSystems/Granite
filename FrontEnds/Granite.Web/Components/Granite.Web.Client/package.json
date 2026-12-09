@@ -9,8 +9,8 @@
         "deep-clean": "yarn run clean && del-cli -f node_modules yarn.lock .pnp.cjs .pnp.loader.mjs .yarn",
         "dev-init": "yarn install",
         "build-init": "yarn install && yarn run clean && shx mkdir -p .build && yarn up -R \"granite.*\" \"strata.*\"",
-        "build": "yarn run build-init && tsc && npm-prerelease-timestamp -d src/main/typescript -v 1.2.0 && yarn run copy-files && cd .build/dist && npm pack",
-        "publish-package": "yarn run build && cd .build/dist && npm publish --tag snapshot-1.2.0 --registry \"$(yarn config get npmRegistryServer)\""
+        "build": "yarn run build-init && tsc && npm-prerelease-timestamp -d src/main/typescript -v 2.0.0 && yarn run copy-files && cd .build/dist && npm pack",
+        "publish-package": "yarn run build && cd .build/dist && npm publish --tag snapshot-2.0.0 --registry \"$(yarn config get npmRegistryServer)\""
     },
     "keywords": [],
     "author": "",
@@ -18,11 +18,11 @@
     "dependencies": {
         "ag-grid-community": "^33.0.0",
         "ag-grid-react": "^33.0.0",
-        "granite.client.service": "snapshot-1.2.0",
-        "granite.frontendcontroller.client": "snapshot-1.2.0",
-        "granite.frontendcontroller.service": "snapshot-1.2.0",
-        "granite.web.authentication": "snapshot-1.2.0",
-        "granite.web.user": "snapshot-1.2.0",
+        "granite.client.service": "snapshot-2.0.0",
+        "granite.frontendcontroller.client": "snapshot-2.0.0",
+        "granite.frontendcontroller.service": "snapshot-2.0.0",
+        "granite.web.authentication": "snapshot-2.0.0",
+        "granite.web.user": "snapshot-2.0.0",
         "strata.client.core": "release-1.0.0",
         "strata.foundation.core": "release-1.0.0",
         "strata.frontendcontroller.client": "release-1.0.0",

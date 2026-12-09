@@ -482,8 +482,9 @@ class GraniteGatewayServerConfiguration
     protected final ServerHttpSecurity.AuthorizeExchangeSpec
     configureAuthorization(AuthorizeExchangeSpec exchanges,Environment environment)
     {
-        String[] readers = getUsersReaderAuthorities(environment).toArray(String[]::new);
-        String[] admins  = {ApplicationRolesManager.ADMIN,GraniteAuthorities.SCOPE_INTERNAL};
+        String[] readers  = getUsersReaderAuthorities(environment).toArray(String[]::new);
+        String[] userHome = getUserHomeOutputAuthorities(environment).toArray(String[]::new);
+        String[] admins   = {ApplicationRolesManager.ADMIN,GraniteAuthorities.SCOPE_INTERNAL};
 
         String[] clientAdmins = {ApplicationRolesManager.CLIENT_ADMIN,ApplicationRolesManager.ADMIN,GraniteAuthorities.SCOPE_INTERNAL};
 
@@ -549,11 +550,12 @@ class GraniteGatewayServerConfiguration
                 "/frontendcontroller-user-service/get-survey-review-output",
                 "/frontendcontroller-admin-service/get-feedback-review-output",
                 "/frontendcontroller-admin-service/get-survey-review-output",
-                "/frontendcontroller-user-service/get-home-output",
                 "/frontendcontroller-admin-service/get-home-output",
                 "/frontendcontroller-user-service/get-clients-output",
                 "/frontendcontroller-admin-service/get-clients-output")
                 .hasAnyAuthority(readers)
+            .pathMatchers(HttpMethod.POST,"/frontendcontroller-user-service/get-home-output")
+                .hasAnyAuthority(userHome)
             .pathMatchers(
                 HttpMethod.POST,
                 "/frontendcontroller-user-service/get-owned-clients-output",
@@ -620,6 +622,12 @@ class GraniteGatewayServerConfiguration
     getUsersReaderAuthorities(Environment environment)
     {
         return List.of(ApplicationRolesManager.ADMIN,GraniteAuthorities.SCOPE_INTERNAL);
+    }
+
+    protected List<String>
+    getUserHomeOutputAuthorities(Environment environment)
+    {
+        return getUsersReaderAuthorities(environment);
     }
 
     protected ServerHttpSecurity.AuthorizeExchangeSpec

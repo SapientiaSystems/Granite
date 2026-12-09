@@ -20,7 +20,7 @@ import type { ISecretReveal }                            from "./SecretDialog";
 
 const CLIENTS_SOURCE:      string = "Client.All";
 const CLIENTS_DESTINATION: string = "ClientsEditableView";
-const CLIENTS_SERVICE:     string = "frontendcontroller-user-service";
+const CLIENTS_SERVICE:     string = "frontendcontroller-admin-service";
 
 export interface IClientsViewProps
 {

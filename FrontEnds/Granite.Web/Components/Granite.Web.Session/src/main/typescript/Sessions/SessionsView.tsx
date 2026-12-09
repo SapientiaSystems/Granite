@@ -17,7 +17,7 @@ import type { ISessionsResult }                        from "../View";
 const SOURCE_OPEN:  string = "Session.Open";
 const SOURCE_ALL:   string = "Session.All";
 const DESTINATION:  string = "SessionsView";
-const SERVICE:      string = "frontendcontroller-user-service";
+const SERVICE:      string = "frontendcontroller-admin-service";
 
 export interface ISessionsViewProps
 {

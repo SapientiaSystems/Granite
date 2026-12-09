@@ -157,6 +157,21 @@ class GatewayApplicationHooksTest
 
     @Test
     public void
+    applicationOwnsUserHomeAuthorities()
+        throws Exception
+    {
+        String poplarUser = backend.sign(List.of("ROLE_POPLAR_USER"));
+        String admin      = backend.sign(List.of("ROLE_ADMIN"));
+
+        assertNotEquals(403,call(HttpMethod.POST,"/frontendcontroller-user-service/get-home-output",poplarUser));
+        assertEquals(403,call(HttpMethod.POST,"/frontendcontroller-admin-service/get-home-output",poplarUser));
+        assertEquals(403,call(HttpMethod.POST,"/frontendcontroller-user-service/get-users-output",poplarUser));
+        assertNotEquals(403,call(HttpMethod.POST,"/frontendcontroller-admin-service/get-home-output",admin));
+        assertEquals(403,call(HttpMethod.POST,"/frontendcontroller-user-service/get-home-output",backend.sign(List.of("ROLE_USER"))));
+    }
+
+    @Test
+    public void
     applicationRouteIsRegistered()
     {
         List<String> ids =

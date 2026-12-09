@@ -17,7 +17,7 @@ import { canEdit, useAuthentication }                   from "granite.web.authen
 
 const USERS_SOURCE:      string = "User.All";
 const USERS_DESTINATION: string = "UsersEditableView";
-const USERS_SERVICE:     string = "frontendcontroller-user-service";
+const USERS_SERVICE:     string = "frontendcontroller-admin-service";
 
 export interface IUsersViewProps
 {

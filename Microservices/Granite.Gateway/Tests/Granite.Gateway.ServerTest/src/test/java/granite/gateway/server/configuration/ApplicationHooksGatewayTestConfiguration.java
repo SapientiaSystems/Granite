@@ -14,6 +14,8 @@ import org.springframework.core.env.Environment;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.config.web.server.ServerHttpSecurity.AuthorizeExchangeSpec;
 
+import java.util.List;
+
 @SpringBootConfiguration
 @EnableAutoConfiguration(
     exclude = {
@@ -51,6 +53,13 @@ class ApplicationHooksGatewayTestConfiguration
                     .permitAll()
                 .pathMatchers("/session-command-service/resolve-session")
                     .permitAll();
+    }
+
+    @Override
+    protected List<String>
+    getUserHomeOutputAuthorities(Environment environment)
+    {
+        return List.of("ROLE_POPLAR_USER","ROLE_ADMIN","SCOPE_internal");
     }
 }
 
