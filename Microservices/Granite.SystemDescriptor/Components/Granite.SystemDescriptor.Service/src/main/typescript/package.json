@@ -1,9 +1,9 @@
 {
   "name": "granite.systemdescriptor.service",
-  "version": "2.0.0-snapshot.1796840414810",
+  "version": "2.1.0-snapshot.1796840414810",
   "license": "Apache-2.0",
   "scripts": {
-    "increment-snapshot": "npm-prerelease-timestamp -v 2.0.0",
+    "increment-snapshot": "npm-prerelease-timestamp -v 2.1.0",
     "increment-major": "npm version major",
     "increment-minor": "npm version minor",
     "increment-patch": "npm version patch"

@@ -11,15 +11,15 @@
     "deep-clean": "yarn run clean && del-cli -f node_modules yarn.lock .pnp.cjs .pnp.loader.mjs .yarn",
     "dev-init": "yarn install",
     "build-init": "yarn install && yarn run clean && shx mkdir -p .build && yarn up -R \"granite.*\" \"strata.*\"",
-    "build": "yarn run build-init && tsc && npm-prerelease-timestamp -d src/main/typescript -v 2.0.0 && yarn run copy-files && cd .build/dist && npm pack",
-    "publish-package": "yarn run build && cd .build/dist && npm publish --tag snapshot-2.0.0 --registry \"$(yarn config get npmRegistryServer)\""
+    "build": "yarn run build-init && tsc && npm-prerelease-timestamp -d src/main/typescript -v 2.1.0 && yarn run copy-files && cd .build/dist && npm pack",
+    "publish-package": "yarn run build && cd .build/dist && npm publish --tag snapshot-2.1.0 --registry \"$(yarn config get npmRegistryServer)\""
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "dependencies": {
     "@js-joda/core": "^5.5.3",
-    "granite.user.service": "snapshot-2.0.0",
+    "granite.user.service": "snapshot-2.1.0",
     "guid-typescript": "^1.0.9",
     "rxjs": "^6.5.5",
     "strata.client.core": "release-1.0.0",
