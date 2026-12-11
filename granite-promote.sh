@@ -30,6 +30,7 @@ Promotes published <version>-SNAPSHOT builds of Granite to release <version>.
     publishes it as <version>-release.<timestamp>, and points dist-tags release-<version>
     and latest at it. If that release version already exists, only the tags are moved.
     Every package is published first; latest is moved once its new version is visible.
+    A version npm has already staged (E409 previously staged version) is waited for, not republished.
     Every strata.* and granite.* snapshot-<v> dependency in the published package.json becomes release-<v>;
     every other spec, including release-* dist-tags, is kept as is. A snapshot-<v> dependency
     fails unless its package is promoted in this run or release-<v> already exists.
@@ -397,7 +398,7 @@ npm_promote() {
     local registry="$NPM_REGISTRY"
     local tag="snapshot-$VERSION"
     local release_tag="release-$VERSION"
-    local source stamp release dir tarball manifest pinned existing dist_tag line
+    local source stamp release dir tarball manifest pinned published existing dist_tag line
     step "npm $package $tag -> $release_tag ($registry)"
 
     source="${NPM_SNAPSHOT_FOR[$package]:-}"
@@ -438,9 +439,14 @@ npm_promote() {
         if $DRY_RUN; then
             plan "would PUBLISH $package@$release to $registry with dist-tag $release_tag"
         else
-            npm publish "$dir/package" --registry "$registry" --tag "$release_tag" > /dev/null \
-                || die "npm publish $package@$release failed"
-            info "npm published $package@$release (dist-tag $release_tag)"
+            if published=$(npm publish "$dir/package" --registry "$registry" --tag "$release_tag" 2>&1); then
+                info "npm published $package@$release (dist-tag $release_tag)"
+            elif grep -q 'E409' <<< "$published" && grep -q 'previously staged version' <<< "$published"; then
+                info "$package@$release is already staged on npm; waiting for it to become visible"
+            else
+                printf '%s\n' "$published" >&2
+                die "npm publish $package@$release failed"
+            fi
             NPM_PENDING+=("$package")
         fi
     fi

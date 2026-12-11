@@ -376,8 +376,19 @@ function Invoke-NpmPromote([string]$Package, [string]$PinScriptPath, [string]$Wo
         if ($DryRun) {
             Write-Plan "would PUBLISH $Package@$release to $registry with dist-tag $releaseTag"
         } else {
-            Invoke-Npm @('publish', (Join-Path $dir 'package'), '--registry', $registry, '--tag', $releaseTag) | Out-Null
-            Write-Info "npm published $Package@$release (dist-tag $releaseTag)"
+            $previous = $ErrorActionPreference
+            $ErrorActionPreference = 'Continue'
+            $published = (& npm.cmd publish (Join-Path $dir 'package') --registry $registry --tag $releaseTag 2>&1 | ForEach-Object { "$_" }) -join "`n"
+            $code = $LASTEXITCODE
+            $ErrorActionPreference = $previous
+            if ($code -eq 0) {
+                Write-Info "npm published $Package@$release (dist-tag $releaseTag)"
+            } elseif ($published -match 'E409' -and $published -match 'previously staged version') {
+                Write-Info "$Package@$release is already staged on npm; waiting for it to become visible"
+            } else {
+                Write-Host $published
+                Stop-Promote "npm publish $Package@$release failed"
+            }
             $NpmPending.Add($Package)
         }
     }
@@ -443,6 +454,7 @@ Promotes published <version>-SNAPSHOT builds of Granite to release <version>.
     publishes it as <version>-release.<timestamp>, and points dist-tags release-<version>
     and latest at it. If that release version already exists, only the tags are moved.
     Every package is published first; latest is moved once its new version is visible.
+    A version npm has already staged (E409 previously staged version) is waited for, not republished.
     Every strata.* and granite.* snapshot-<v> dependency in the published package.json becomes release-<v>;
     every other spec, including release-* dist-tags, is kept as is. A snapshot-<v> dependency
     fails unless its package is promoted in this run or release-<v> already exists.
